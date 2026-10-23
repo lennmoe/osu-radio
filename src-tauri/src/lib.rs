@@ -21,7 +21,8 @@ async fn scan_songs(app: AppHandle) -> Result<Vec<scanner::Song>, String> {
 #[tauri::command]
 async fn discord_update(discord: State<'_, Arc<discord::Discord>>, presence: discord::Presence) -> Result<(), String> {
     let discord = Arc::clone(&discord);
-    tauri::async_runtime::spawn_blocking(move || discord.update(presence))
+    let seq = discord.next_seq();
+    tauri::async_runtime::spawn_blocking(move || discord.update(seq, presence))
         .await
         .map_err(|e| e.to_string())
 }

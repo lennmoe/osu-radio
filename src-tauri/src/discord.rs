@@ -5,7 +5,10 @@ use discord_rich_presence::{
 use serde::Deserialize;
 use std::{
     collections::HashMap,
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -31,9 +34,20 @@ pub struct Discord {
     client: Mutex<Option<DiscordIpcClient>>,
     /// Resolved cover keys per beatmapSetID, so we don't HEAD assets.ppy.sh on every update.
     covers: Mutex<HashMap<String, String>>,
+    /// Id of the most recent update request; older ones still in flight are dropped.
+    latest: AtomicU64,
 }
 
 impl Discord {
+    /// Called in arrival order, before the (possibly slow) cover lookup.
+    pub fn next_seq(&self) -> u64 {
+        self.latest.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    fn is_latest(&self, seq: u64) -> bool {
+        self.latest.load(Ordering::SeqCst) == seq
+    }
+
     /// Connects lazily; Discord may not be running yet (or restart later).
     fn with_client(&self, f: impl FnOnce(&mut DiscordIpcClient) -> bool) {
         let mut guard = self.client.lock().unwrap();
@@ -83,7 +97,7 @@ impl Discord {
         key
     }
 
-    pub fn update(&self, p: Presence) {
+    pub fn update(&self, seq: u64, p: Presence) {
         let cover = self.cover_key(&p.beatmap_set_id);
         let map_url = format!("https://osu.ppy.sh/beatmapsets/{}", p.beatmap_set_id);
         let buttons = if p.beatmap_set_id.is_empty() {
@@ -103,7 +117,7 @@ impl Discord {
             if let Some(ts) = timestamps(p.current_time, p.duration, p.rate) {
                 activity = activity.timestamps(ts);
             }
-            self.with_client(|c| c.set_activity(activity).is_ok());
+            self.with_client(|c| !self.is_latest(seq) || c.set_activity(activity).is_ok());
         } else {
             let large_text = if p.mod_label.is_empty() { "Paused".to_string() } else { format!("{} · Paused", p.mod_label) };
             let activity = Activity::new()
@@ -111,7 +125,7 @@ impl Discord {
                 .activity_type(ActivityType::Listening)
                 .assets(Assets::new().large_image(cover.as_str()).large_text(large_text))
                 .buttons(buttons);
-            self.with_client(|c| c.set_activity(activity).is_ok());
+            self.with_client(|c| !self.is_latest(seq) || c.set_activity(activity).is_ok());
         }
     }
 }

@@ -93,6 +93,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   const [playToken, setPlayToken] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [seekCount, setSeekCount] = useState(0);
   const [volume, setVolume] = useState(0.7);
   const [mod, setMod] = useState<PlaybackMod>('none');
   const [repeat, setRepeat] = useState<RepeatMode>('off');
@@ -320,12 +321,16 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
     };
 
+    const onSeeked = (): void => setSeekCount((n) => n + 1);
+
     const events = ['timeupdate', 'loadedmetadata', 'durationchange', 'emptied'] as const;
     events.forEach((e) => audio.addEventListener(e, sync));
     audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('seeked', onSeeked);
     return () => {
       events.forEach((e) => audio.removeEventListener(e, sync));
       audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('seeked', onSeeked);
     };
   }, [handleEnded]);
 
@@ -337,8 +342,9 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
 
   // --- Discord Rich Presence ------------------------------------------------
-  // Debounced so rapid track-skipping only sends the final state. Re-runs
-  // once `duration` lands (0 -> N) so the presence gets a progress bar.
+  // Debounced so rapid track-skipping / scrubbing only sends the final state.
+  // Re-runs once `duration` lands (0 -> N) and after every seek, so the
+  // progress bar timestamps follow the actual position.
   useEffect(() => {
     const audio = audioRef.current;
     if (!currentSong || !audio) return;
@@ -360,7 +366,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [currentSong, isPlaying, mod, rate, duration]);
+  }, [currentSong, isPlaying, mod, rate, duration, seekCount]);
 
   useMediaSession({
     song: currentSong,
