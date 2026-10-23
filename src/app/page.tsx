@@ -1,6 +1,7 @@
 'use client';
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { LuPanelRight } from 'react-icons/lu';
 import {
   IoPlaySharp,
   IoPauseSharp,
@@ -23,11 +24,13 @@ import {
   IoVolumeHigh,
   IoVolumeMute,
   IoMusicalNotes,
+  IoTimeOutline,
 } from 'react-icons/io5';
 import { usePlaybackTime, usePlayer } from '@/components/PlayerProvider';
 import { VirtualList } from '@/components/VirtualList';
 import { NameInput } from '@/components/NameInput';
 import { PlaylistMenuButton } from '@/components/PlaylistMenuButton';
+import { NowPlayingPanel } from '@/components/NowPlayingPanel';
 import { playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
 import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
@@ -364,7 +367,7 @@ function ActionBar({ lib }: { lib: Lib }): JSX.Element {
   );
 }
 
-const TABLE_COLS = 'grid grid-cols-[40px_minmax(0,5fr)_minmax(0,2fr)_64px_112px] gap-4 items-center';
+const TABLE_COLS = 'grid grid-cols-[40px_minmax(0,5fr)_minmax(0,2fr)_48px_104px_44px] gap-4 items-center';
 
 function TrackRow({
   song,
@@ -455,6 +458,9 @@ function TrackRow({
           </PlaylistMenuButton>
         )}
       </div>
+      <div className={`text-sm tabular-nums text-right ${MUTED}`}>
+        {song.duration > 0 ? formatTime(song.duration) : '—'}
+      </div>
     </div>
   );
 }
@@ -519,6 +525,7 @@ function MainView({ lib }: { lib: Lib }): JSX.Element {
             <span>Mapper</span>
             <span>BPM</span>
             <span />
+            <IoTimeOutline className="w-4 h-4 justify-self-end" title="Duration" />
           </div>
           {lib.items.length === 0 ? (
             <div className={`flex-1 flex items-center justify-center ${MUTED}`}>
@@ -587,7 +594,15 @@ function SeekRow(): JSX.Element {
   );
 }
 
-function PlayerBar({ lib }: { lib: Lib }): JSX.Element {
+function PlayerBar({
+  lib,
+  panelOpen,
+  onTogglePanel,
+}: {
+  lib: Lib;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
+}): JSX.Element {
   const p = usePlayer();
   const song = p.currentSong;
   const liked = song ? p.isLiked(song.id) : false;
@@ -666,6 +681,13 @@ function PlayerBar({ lib }: { lib: Lib }): JSX.Element {
         >
           DT
         </button>
+        <button
+          onClick={onTogglePanel}
+          className={`${ctrl} hidden lg:block ${panelOpen ? '!text-primary' : ''}`}
+          title={panelOpen ? 'Hide now playing view' : 'Show now playing view'}
+        >
+          <LuPanelRight className="w-[18px] h-[18px]" />
+        </button>
         <button onClick={goQueue} className={`${ctrl} ${lib.view === 'queue' ? '!text-primary' : ''}`} title="Queue">
           <IoList className="w-[18px] h-[18px]" />
         </button>
@@ -692,16 +714,31 @@ function PlayerBar({ lib }: { lib: Lib }): JSX.Element {
   );
 }
 
+const PANEL_KEY = 'osu-radio-now-playing';
+
 export default function Home(): JSX.Element {
   const lib = useLibraryView();
+  const [panelOpen, setPanelOpen] = useState(true);
+
+  useEffect(() => {
+    if (localStorage.getItem(PANEL_KEY) === '0') setPanelOpen(false);
+  }, []);
+
+  const togglePanel = useCallback((): void => {
+    setPanelOpen((open) => {
+      localStorage.setItem(PANEL_KEY, open ? '0' : '1');
+      return !open;
+    });
+  }, []);
 
   return (
     <div className="h-screen flex flex-col bg-black text-white p-2 gap-2 overflow-hidden">
       <div className="flex-1 flex gap-2 min-h-0">
         <Sidebar lib={lib} />
         <MainView lib={lib} />
+        {panelOpen && <NowPlayingPanel onClose={togglePanel} onOpenQueue={() => lib.setView('queue')} />}
       </div>
-      <PlayerBar lib={lib} />
+      <PlayerBar lib={lib} panelOpen={panelOpen} onTogglePanel={togglePanel} />
     </div>
   );
 }
