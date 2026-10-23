@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { MOD_LABEL, MOD_RATE, PlaybackMod, Playlist, RepeatMode, Song } from '@/types';
 import { coverUrl, shuffled } from '@/lib/songs';
 import { useLikes } from '@/hooks/useLikes';
@@ -24,6 +25,7 @@ export interface PlayerApi {
   rate: number;
   repeat: RepeatMode;
   queue: Song[];
+  upNext: Song | undefined;
 
   /** Plays `id`; next/previous then walk `context` (defaults to the whole library). */
   playSong: (id: string, context?: string[]) => void;
@@ -115,6 +117,16 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     [queueIds, songsById],
   );
 
+  // Mirrors what `next()` would pick: queue first, then the playing context.
+  const upNext = useMemo((): Song | undefined => {
+    if (queue[0]) return queue[0];
+    if (!currentSong) return undefined;
+    const ids = context && context.length > 0 ? context : songs.map((s) => s.id);
+    const i = ids.indexOf(currentSong.id);
+    if (repeat === 'off' && i >= ids.length - 1) return undefined;
+    return songsById.get(ids[(i + 1) % ids.length] ?? '');
+  }, [queue, currentSong, context, songs, songsById, repeat]);
+
   // Stable callbacks read the freshest state from here instead of closing over it.
   const latest = useRef({ songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists });
   latest.current = { songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists };
@@ -137,12 +149,10 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, [playToken]);
 
   // --- Library scanning -----------------------------------------------------
-  const loadSongs = useCallback(async (refresh: boolean): Promise<void> => {
+  const loadSongs = useCallback(async (): Promise<void> => {
     setIsScanning(true);
     try {
-      const res = await fetch(`/api/scan${refresh ? '?refresh=1' : ''}`);
-      const data = await res.json();
-      if (data.success) setSongs(data.songs as Song[]);
+      setSongs(await invoke<Song[]>('scan_songs'));
     } catch (error) {
       console.error('[App] scan failed', error);
     } finally {
@@ -151,10 +161,10 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, []);
 
   useEffect(() => {
-    void loadSongs(false);
+    void loadSongs();
   }, [loadSongs]);
 
-  const rescan = useCallback(() => void loadSongs(true), [loadSongs]);
+  const rescan = useCallback(() => void loadSongs(), [loadSongs]);
 
   // --- Repeat mode persistence ---------------------------------------------
   useEffect(() => {
@@ -334,17 +344,18 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     if (!currentSong || !audio) return;
 
     const timer = setTimeout(() => {
-      fetch('/api/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          song: currentSong,
+      invoke('discord_update', {
+        presence: {
+          title: currentSong.title,
+          artist: currentSong.artist,
+          beatmapSetID: currentSong.beatmapSetID,
           isPlaying,
-          currentTime: audio.currentTime,
-          duration: audio.duration,
+          // NaN (metadata not loaded yet) would serialize to null and fail to deserialize in Rust.
+          currentTime: audio.currentTime || 0,
+          duration: audio.duration || 0,
           rate,
           modLabel: MOD_LABEL[mod],
-        }),
+        },
       }).catch(console.error);
     }, 300);
 
@@ -404,6 +415,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       rate,
       repeat,
       queue,
+      upNext,
       playSong,
       play,
       pause,
@@ -443,6 +455,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       rate,
       repeat,
       queue,
+      upNext,
       playSong,
       play,
       pause,
@@ -477,7 +490,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       <TimeContext.Provider value={time}>
         <audio
           ref={audioRef}
-          src={currentSong ? `/api/audio?path=${encodeURIComponent(currentSong.audioPath)}` : undefined}
+          src={currentSong ? convertFileSrc(currentSong.audioPath) : undefined}
           preload="auto"
         />
         {children}

@@ -1,12 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '10mb'
-    }
-  }
+  // Tauri serves the static build from disk — no Node server in the app.
+  output: 'export',
 };
 
 export default nextConfig;

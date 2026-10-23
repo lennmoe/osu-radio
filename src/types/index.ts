@@ -7,6 +7,8 @@ export interface Song {
   audioPath: string;
   folderPath: string;
   bpm: number;
+  /** Audio length in seconds (0 when unknown). */
+  duration: number;
   /** Folder mtime in ms — used for "recently added" sorting. */
   dateAdded: number;
 }
