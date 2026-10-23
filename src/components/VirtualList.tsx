@@ -11,11 +11,9 @@ interface VirtualListProps<T> {
   className?: string;
   paddingStart?: number;
   paddingEnd?: number;
-  /** Scroll back to the top whenever this changes (e.g. switching views). */
   resetKey?: string;
 }
 
-/** Only mounts the visible rows — libraries routinely hold thousands of maps. */
 export function VirtualList<T>({
   items,
   estimateSize,

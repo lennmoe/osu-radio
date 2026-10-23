@@ -10,7 +10,6 @@ interface NameInputProps {
   onCancel: () => void;
 }
 
-/** Autofocused one-line input: Enter/blur submits, Escape (or empty) cancels. */
 export function NameInput({ initial = '', placeholder, className, onSubmit, onCancel }: NameInputProps): JSX.Element {
   const [value, setValue] = useState(initial);
   const done = useRef(false);

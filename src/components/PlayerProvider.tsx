@@ -27,7 +27,6 @@ export interface PlayerApi {
   queue: Song[];
   upNext: Song | undefined;
 
-  /** Plays `id`; next/previous then walk `context` (defaults to the whole library). */
   playSong: (id: string, context?: string[]) => void;
   play: () => void;
   pause: () => void;
@@ -65,7 +64,6 @@ interface PlaybackTime {
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null);
-// Split out so the 4Hz `timeupdate` only re-renders progress UI, not every consumer.
 const TimeContext = createContext<PlaybackTime>({ currentTime: 0, duration: 0 });
 
 export function usePlayer(): PlayerApi {
@@ -118,7 +116,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     [queueIds, songsById],
   );
 
-  // Mirrors what `next()` would pick: queue first, then the playing context.
   const upNext = useMemo((): Song | undefined => {
     if (queue[0]) return queue[0];
     if (!currentSong) return undefined;
@@ -128,7 +125,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     return songsById.get(ids[(i + 1) % ids.length] ?? '');
   }, [queue, currentSong, context, songs, songsById, repeat]);
 
-  // Stable callbacks read the freshest state from here instead of closing over it.
   const latest = useRef({ songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists });
   latest.current = { songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists };
 
@@ -335,9 +331,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   usePlaybackMod({ audioRef, mod, trackKey: currentSong?.id ?? '' });
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
 
-  // Debounced so rapid track-skipping / scrubbing only sends the final state.
-  // Re-runs once `duration` lands (0 -> N) and after every seek, so the
-  // progress bar timestamps follow the actual position.
   useEffect(() => {
     const audio = audioRef.current;
     if (!currentSong || !audio) return;
@@ -349,7 +342,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
           artist: currentSong.artist,
           beatmapSetID: currentSong.beatmapSetID,
           isPlaying,
-          // NaN (metadata not loaded yet) would serialize to null and fail to deserialize in Rust.
           currentTime: audio.currentTime || 0,
           duration: audio.duration || 0,
           rate,

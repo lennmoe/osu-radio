@@ -10,7 +10,6 @@ import { PlaylistMenuButton } from './PlaylistMenuButton';
 
 const MUTED = 'text-[#a7a7a7]';
 
-/** Tries each cover kind in order — not every map has a raw background. */
 function MapImage({ song, kinds, className }: { song: Song; kinds: CoverKind[]; className: string }): JSX.Element {
   const [i, setI] = useState(0);
   return (

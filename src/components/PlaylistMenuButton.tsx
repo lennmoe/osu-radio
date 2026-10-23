@@ -32,10 +32,6 @@ const TONES = {
   },
 } as const;
 
-/**
- * "Add to playlist" trigger. The menu is portalled + fixed-positioned so it
- * isn't clipped by scroll containers (virtualized lists).
- */
 export function PlaylistMenuButton({
   songId,
   children,
@@ -104,7 +100,6 @@ export function PlaylistMenuButton({
         createPortal(
           <div
             ref={menuRef}
-            // Portals still bubble React events to the row underneath — don't let a click "play" it.
             onClick={(e) => e.stopPropagation()}
             style={{ position: 'fixed', width: MENU_WIDTH, ...pos }}
             className={`z-[200] rounded-xl border backdrop-blur-xl shadow-2xl text-sm overflow-hidden ${t.panel}`}

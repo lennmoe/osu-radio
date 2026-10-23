@@ -32,14 +32,11 @@ pub struct Presence {
 #[derive(Default)]
 pub struct Discord {
     client: Mutex<Option<DiscordIpcClient>>,
-    /// Resolved cover keys per beatmapSetID, so we don't HEAD assets.ppy.sh on every update.
     covers: Mutex<HashMap<String, String>>,
-    /// Id of the most recent update request; older ones still in flight are dropped.
     latest: AtomicU64,
 }
 
 impl Discord {
-    /// Called in arrival order, before the (possibly slow) cover lookup.
     pub fn next_seq(&self) -> u64 {
         self.latest.fetch_add(1, Ordering::SeqCst) + 1
     }
@@ -48,7 +45,6 @@ impl Discord {
         self.latest.load(Ordering::SeqCst) == seq
     }
 
-    /// Connects lazily; Discord may not be running yet (or restart later).
     fn with_client(&self, f: impl FnOnce(&mut DiscordIpcClient) -> bool) {
         let mut guard = self.client.lock().unwrap();
         if guard.is_none() {
@@ -130,7 +126,6 @@ impl Discord {
     }
 }
 
-/// Rate-aware: with DT the track finishes sooner in wall-clock time.
 fn timestamps(current_time: f64, duration: f64, rate: f64) -> Option<Timestamps> {
     if !(duration.is_finite() && duration > 0.0) {
         return None;

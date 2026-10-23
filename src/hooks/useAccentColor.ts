@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-const DEFAULT_PRIMARY = '333 90% 62%'; // osu! pink
+const DEFAULT_PRIMARY = '333 90% 62%';
 
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   r /= 255;
@@ -33,11 +33,6 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   return [h * 360, s * 100, l * 100];
 }
 
-/**
- * Pulls a vivid accent colour out of the current cover art and writes it to
- * the `--primary` CSS variable, so the whole UI tints to match the song.
- * Falls back to the osu! pink on any failure (e.g. CORS-tainted canvas).
- */
 export function useAccentColor(imageUrl: string): void {
   useEffect(() => {
     const root = document.documentElement;
@@ -74,8 +69,8 @@ export function useAccentColor(imageUrl: string): void {
           const pg = data[i + 1];
           const pb = data[i + 2];
           const [, s, l] = rgbToHsl(pr, pg, pb);
-          if (l < 12 || l > 92) continue; // skip near-black / near-white
-          const w = (s / 100) ** 2 + 0.05; // favour saturated pixels
+          if (l < 12 || l > 92) continue;
+          const w = (s / 100) ** 2 + 0.05;
           r += pr * w;
           g += pg * w;
           b += pb * w;

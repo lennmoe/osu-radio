@@ -15,10 +15,6 @@ interface Options {
   onSeek: (time: number) => void;
 }
 
-/**
- * Wires the OS media integration (hardware media keys + the Windows/macOS
- * "now playing" overlay) to the player via the Media Session API.
- */
 export function useMediaSession({
   song,
   isPlaying,
@@ -30,7 +26,6 @@ export function useMediaSession({
   onNext,
   onSeek,
 }: Options): void {
-  // Metadata + action handlers.
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
@@ -67,29 +62,23 @@ export function useMediaSession({
     };
   }, [song, onPlay, onPause, onPrevious, onNext, onSeek]);
 
-  // Playback state.
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
   }, [isPlaying]);
 
-  // Position (drives the OS scrubber; rate-aware for DT / NC).
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const audio = audioRef.current;
     if (!audio) return;
 
     const push = (): void => {
-      if (!audio.duration || !Number.isFinite(audio.duration)) return;
-      try {
-        navigator.mediaSession.setPositionState({
-          duration: audio.duration,
-          position: Math.min(audio.currentTime, audio.duration),
-          playbackRate: rate,
-        });
-      } catch {
-        /* setPositionState throws if values are inconsistent mid-seek */
-      }
+      if (!audio.duration || !Number.isFinite(audio.duration) || !(rate > 0)) return;
+      navigator.mediaSession.setPositionState({
+        duration: audio.duration,
+        position: Math.max(0, Math.min(audio.currentTime, audio.duration)),
+        playbackRate: rate,
+      });
     };
 
     push();

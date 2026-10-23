@@ -6,7 +6,7 @@
   :root {
     --background: 240 10% 4%;
     --foreground: 0 0% 98%;
-    --primary: 333 90% 62%;          /* osu! pink */
+    --primary: 333 90% 62%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 6% 12%;
     --secondary-foreground: 0 0% 98%;
@@ -48,7 +48,6 @@
 }
 
 @layer components {
-  /* Shared thin slider used by the seek + volume controls. */
   .radio-range {
     -webkit-appearance: none;
     appearance: none;

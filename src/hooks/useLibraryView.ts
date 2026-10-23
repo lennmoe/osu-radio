@@ -5,7 +5,6 @@ import { Song, SortKey } from '@/types';
 import { usePlayer } from '@/components/PlayerProvider';
 import { matchesQuery, sortSongs } from '@/lib/songs';
 
-/** `playlists` is the playlist index; `playlist:<id>` is one playlist's tracks. */
 export type LibraryView = 'all' | 'liked' | 'queue' | 'playlists' | `playlist:${string}`;
 
 export const SORT_OPTIONS: SortKey[] = ['artist', 'title', 'bpm', 'added'];
@@ -47,7 +46,6 @@ export function useLibraryView(initial: LibraryView = 'all') {
 
     const q = query.trim().toLowerCase();
     const filtered = q ? base.filter((s) => matchesQuery(s, q)) : base;
-    // Playlists keep the order tracks were added in.
     return playlist ? filtered : sortSongs(filtered, sortKey);
   }, [view, queue, songs, likedSongs, playlist, songsById, query, sortKey]);
 

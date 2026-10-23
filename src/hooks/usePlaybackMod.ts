@@ -6,14 +6,9 @@ import { MOD_RATE, PlaybackMod } from '@/types';
 interface Options {
   audioRef: RefObject<HTMLAudioElement>;
   mod: PlaybackMod;
-  /** Bump this whenever the track changes so the rate gets re-applied. */
   trackKey: string | number;
 }
 
-/**
- * Applies the DT rate mod to the <audio> element: playbackRate 1.5 with the
- * pitch preserved (a plain tempo speed-up, no added effects).
- */
 export function usePlaybackMod({ audioRef, mod, trackKey }: Options): void {
   useEffect(() => {
     const audio = audioRef.current;

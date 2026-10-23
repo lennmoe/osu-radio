@@ -19,14 +19,10 @@ pub struct Song {
     audio_path: String,
     folder_path: String,
     bpm: u32,
-    /// Audio length in seconds (0 when it can't be read).
     duration: f64,
-    /// Folder mtime in ms — used for "recently added" sorting.
     date_added: f64,
 }
 
-/// Reads the length from the stream headers (Xing/VBRI, Ogg granule) — no decoding.
-/// Probes by content: some maps ship ogg data with an .mp3 extension.
 fn audio_duration(path: &Path) -> f64 {
     let options = ParseOptions::new().read_tags(false).read_cover_art(false);
     let read = || -> Option<f64> {
@@ -36,7 +32,6 @@ fn audio_duration(path: &Path) -> f64 {
     read().unwrap_or(0.0)
 }
 
-/// `OSU_PATH` env var, else the usual install locations.
 pub fn songs_dir() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(p) = std::env::var("OSU_PATH") {
@@ -97,13 +92,11 @@ fn parse_osu(content: &str) -> OsuMeta {
                 }
             }
             "[TimingPoints]" if meta.bpm == 0 => {
-                // Uninherited timing points have a positive beatLength (ms per beat).
                 let beat_length = line.split(',').nth(1).and_then(|v| v.trim().parse::<f64>().ok());
                 if let Some(bl) = beat_length.filter(|bl| bl.is_finite() && *bl > 0.0) {
                     meta.bpm = (60000.0 / bl).round() as u32;
                 }
             }
-            // Nothing we need lives past the timing points.
             "[Colours]" | "[HitObjects]" => break,
             _ => {}
         }
@@ -130,7 +123,6 @@ fn read_folder(folder: &Path) -> Option<Song> {
         return None;
     }
 
-    // Prefer the file the map declares; hitsound .ogg/.mp3 files share the folder.
     let declared = (!meta.audio_filename.is_empty())
         .then(|| folder.join(&meta.audio_filename))
         .filter(|p| p.is_file());

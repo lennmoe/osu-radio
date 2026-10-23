@@ -9,7 +9,6 @@ async fn scan_songs(app: AppHandle) -> Result<Vec<scanner::Song>, String> {
     let Some(dir) = scanner::songs_dir() else {
         return Ok(Vec::new());
     };
-    // Lets the webview stream audio files from the Songs folder via asset://.
     app.asset_protocol_scope()
         .allow_directory(&dir, true)
         .map_err(|e| e.to_string())?;
