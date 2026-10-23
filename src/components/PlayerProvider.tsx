@@ -149,7 +149,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     if (playToken > 0) safePlay(audioRef.current);
   }, [playToken]);
 
-  // --- Library scanning -----------------------------------------------------
   const loadSongs = useCallback(async (): Promise<void> => {
     setIsScanning(true);
     try {
@@ -167,7 +166,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
 
   const rescan = useCallback(() => void loadSongs(), [loadSongs]);
 
-  // --- Repeat mode persistence ---------------------------------------------
   useEffect(() => {
     const stored = localStorage.getItem(REPEAT_KEY);
     if (stored === 'off' || stored === 'all' || stored === 'one') setRepeat(stored);
@@ -181,7 +179,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     });
   }, []);
 
-  // --- Transport ------------------------------------------------------------
   const playSong = useCallback(
     (id: string, ctx?: string[]): void => {
       if (ctx) setContext(ctx);
@@ -254,7 +251,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     setCurrentTime(time);
   }, []);
 
-  // --- Queue ----------------------------------------------------------------
   const enqueue = useCallback((id: string): void => {
     setQueueIds((q) => (q.includes(id) ? q : [...q, id]));
   }, []);
@@ -279,7 +275,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     [startTrack],
   );
 
-  // --- Playlists ------------------------------------------------------------
   const playPlaylist = useCallback(
     (id: string, shuffle = false): void => {
       const { playlists: all, songsById: byId } = latest.current;
@@ -294,7 +289,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     [startTrack],
   );
 
-  // --- Audio element wiring -------------------------------------------------
   const handleEnded = useCallback((): void => {
     const audio = audioRef.current;
     if (latest.current.repeat === 'one' && audio) {
@@ -341,7 +335,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   usePlaybackMod({ audioRef, mod, trackKey: currentSong?.id ?? '' });
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
 
-  // --- Discord Rich Presence ------------------------------------------------
   // Debounced so rapid track-skipping / scrubbing only sends the final state.
   // Re-runs once `duration` lands (0 -> N) and after every seek, so the
   // progress bar timestamps follow the actual position.
@@ -380,7 +373,6 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     onSeek: seek,
   });
 
-  // --- Keyboard shortcuts ---------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement;
