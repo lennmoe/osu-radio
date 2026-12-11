@@ -44,9 +44,11 @@ export const MOD_LABEL: Record<PlaybackMod, string> = {
 export interface Settings {
   osuPath: string | null;
   discord: boolean;
+  fade: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   osuPath: null,
   discord: true,
+  fade: true,
 };

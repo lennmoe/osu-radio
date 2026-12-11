@@ -108,6 +108,10 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
           <Row title="Discord Rich Presence" description="Show what you're listening to on your Discord profile">
             <Toggle checked={p.settings.discord} onChange={(discord) => p.updateSettings({ discord })} label="Discord Rich Presence" />
           </Row>
+
+          <Row title="Fade between tracks" description="Smoothly fade out and in when the track changes">
+            <Toggle checked={p.settings.fade} onChange={(fade) => p.updateSettings({ fade })} label="Fade between tracks" />
+          </Row>
         </div>
       </div>
     </div>,

@@ -14,6 +14,8 @@ import { useSettings } from '@/hooks/useSettings';
 const REPEAT_KEY = 'osu-radio-repeat';
 const VOLUME_KEY = 'osu-radio-volume';
 const MUTED_KEY = 'osu-radio-muted';
+const FADE_OUT_MS = 250;
+const FADE_IN_MS = 600;
 
 interface Library {
   songsDir: string | null;
@@ -115,6 +117,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const scanId = useRef(0);
+  const gain = useRef(1);
+  const fadeTimer = useRef<ReturnType<typeof setInterval>>();
   const { settings, updateSettings } = useSettings();
   const osuPath = settings ? settings.osuPath : undefined;
   const discordEnabled = settings?.discord;
@@ -145,25 +149,67 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     return songsById.get(ids[(i + 1) % ids.length] ?? '');
   }, [queue, currentSong, context, songs, songsById, repeat]);
 
-  const latest = useRef({ songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists });
-  latest.current = { songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists };
+  const fade = settings?.fade ?? true;
+  const latest = useRef({ songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists, volume, muted, fade });
+  latest.current = { songs, songsById, currentSong, context, queueIds, repeat, isPlaying, playlists, volume, muted, fade };
+
+  const applyVolume = useCallback((): void => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const { volume: level, muted: silent } = latest.current;
+    audio.volume = silent ? 0 : level * gain.current;
+  }, []);
+
+  const stopFade = useCallback((): void => clearInterval(fadeTimer.current), []);
+
+  const rampGain = useCallback(
+    (to: number, ms: number, done?: () => void): void => {
+      stopFade();
+      const from = gain.current;
+      const start = performance.now();
+      fadeTimer.current = setInterval(() => {
+        const t = Math.min(1, (performance.now() - start) / ms);
+        gain.current = from + (to - from) * t;
+        applyVolume();
+        if (t < 1) return;
+        stopFade();
+        done?.();
+      }, 16);
+    },
+    [applyVolume, stopFade],
+  );
+
+  useEffect(() => stopFade, [stopFade]);
 
   const contextIds = useCallback((): string[] => {
     const { context: ctx, songs: all } = latest.current;
     return ctx && ctx.length > 0 ? ctx : all.map((s) => s.id);
   }, []);
 
-  const startTrack = useCallback((id: string): void => {
-    const audio = audioRef.current;
-    if (audio && id === latest.current.currentSong?.id) audio.currentTime = 0;
-    setCurrentId(id);
-    setIsPlaying(true);
-    setPlayToken((t) => t + 1);
-  }, []);
+  const startTrack = useCallback(
+    (id: string): void => {
+      const switchTo = (): void => {
+        const audio = audioRef.current;
+        if (audio && id === latest.current.currentSong?.id) audio.currentTime = 0;
+        setCurrentId(id);
+        setIsPlaying(true);
+        setPlayToken((t) => t + 1);
+      };
+      const audio = audioRef.current;
+      if (latest.current.fade && audio && !audio.paused && !audio.ended) rampGain(0, FADE_OUT_MS, switchTo);
+      else switchTo();
+    },
+    [rampGain],
+  );
 
   useEffect(() => {
-    if (playToken > 0) safePlay(audioRef.current);
-  }, [playToken]);
+    if (playToken === 0) return;
+    stopFade();
+    gain.current = latest.current.fade ? 0 : 1;
+    applyVolume();
+    safePlay(audioRef.current);
+    if (latest.current.fade) rampGain(1, FADE_IN_MS);
+  }, [playToken, applyVolume, rampGain, stopFade]);
 
   const loadSongs = useCallback(async (path: string | null): Promise<void> => {
     const id = ++scanId.current;
@@ -278,9 +324,12 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, []);
 
   const pause = useCallback((): void => {
+    stopFade();
+    gain.current = 1;
+    applyVolume();
     audioRef.current?.pause();
     setIsPlaying(false);
-  }, []);
+  }, [applyVolume, stopFade]);
 
   const togglePlay = useCallback((): void => {
     if (latest.current.isPlaying) pause();
@@ -372,8 +421,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, [handleEnded]);
 
   useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = muted ? 0 : volume;
-  }, [volume, muted]);
+    applyVolume();
+  }, [volume, muted, applyVolume]);
 
   usePlaybackMod({ audioRef, mod, trackKey: currentSong?.id ?? '' });
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
