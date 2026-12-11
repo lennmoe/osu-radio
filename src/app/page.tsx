@@ -691,19 +691,19 @@ function PlayerBar({
         <button onClick={goQueue} className={`${ctrl} ${lib.view === 'queue' ? '!text-primary' : ''}`} title="Queue">
           <IoList className="w-[18px] h-[18px]" />
         </button>
-        <button onClick={() => p.setVolume(p.volume === 0 ? 0.7 : 0)} className={ctrl} aria-label="Mute">
-          {p.volume === 0 ? <IoVolumeMute className="w-[18px] h-[18px]" /> : <IoVolumeHigh className="w-[18px] h-[18px]" />}
+        <button onClick={p.toggleMute} className={ctrl} aria-label={p.muted ? 'Unmute' : 'Mute'}>
+          {p.muted || p.volume === 0 ? <IoVolumeMute className="w-[18px] h-[18px]" /> : <IoVolumeHigh className="w-[18px] h-[18px]" />}
         </button>
         <div className="relative w-28 h-4 flex items-center group">
           <div className="h-1 w-full rounded-full bg-white/20 overflow-hidden">
-            <div className="h-full bg-white group-hover:bg-primary" style={{ width: `${p.volume * 100}%` }} />
+            <div className="h-full bg-white group-hover:bg-primary" style={{ width: `${p.muted ? 0 : p.volume * 100}%` }} />
           </div>
           <input
             type="range"
             min={0}
             max={1}
             step={0.01}
-            value={p.volume}
+            value={p.muted ? 0 : p.volume}
             onChange={(e) => p.setVolume(parseFloat(e.target.value))}
             className="radio-range absolute inset-0 opacity-0 group-hover:opacity-100"
             aria-label="Volume"

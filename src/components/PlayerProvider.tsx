@@ -11,6 +11,8 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 import { useMediaSession } from '@/hooks/useMediaSession';
 
 const REPEAT_KEY = 'osu-radio-repeat';
+const VOLUME_KEY = 'osu-radio-volume';
+const MUTED_KEY = 'osu-radio-muted';
 
 export interface PlayerApi {
   songs: Song[];
@@ -21,6 +23,7 @@ export interface PlayerApi {
   currentSong: Song | undefined;
   isPlaying: boolean;
   volume: number;
+  muted: boolean;
   mod: PlaybackMod;
   rate: number;
   repeat: RepeatMode;
@@ -36,6 +39,7 @@ export interface PlayerApi {
   shuffle: () => void;
   seek: (time: number) => void;
   setVolume: (volume: number) => void;
+  toggleMute: () => void;
   setMod: (mod: PlaybackMod) => void;
   cycleRepeat: () => void;
 
@@ -92,7 +96,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [seekCount, setSeekCount] = useState(0);
-  const [volume, setVolume] = useState(0.7);
+  const [volume, setVolumeState] = useState(0.7);
+  const [muted, setMuted] = useState(false);
   const [mod, setMod] = useState<PlaybackMod>('none');
   const [repeat, setRepeat] = useState<RepeatMode>('off');
   const [queueIds, setQueueIds] = useState<string[]>([]);
@@ -165,6 +170,27 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   useEffect(() => {
     const stored = localStorage.getItem(REPEAT_KEY);
     if (stored === 'off' || stored === 'all' || stored === 'one') setRepeat(stored);
+  }, []);
+
+  useEffect(() => {
+    const stored = parseFloat(localStorage.getItem(VOLUME_KEY) ?? '');
+    if (Number.isFinite(stored)) setVolumeState(Math.min(1, Math.max(0, stored)));
+    setMuted(localStorage.getItem(MUTED_KEY) === '1');
+  }, []);
+
+  const setVolume = useCallback((value: number): void => {
+    const clamped = Math.min(1, Math.max(0, value));
+    setVolumeState(clamped);
+    setMuted(false);
+    localStorage.setItem(VOLUME_KEY, String(clamped));
+    localStorage.setItem(MUTED_KEY, '0');
+  }, []);
+
+  const toggleMute = useCallback((): void => {
+    setMuted((m) => {
+      localStorage.setItem(MUTED_KEY, m ? '0' : '1');
+      return !m;
+    });
   }, []);
 
   const cycleRepeat = useCallback((): void => {
@@ -325,8 +351,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, [handleEnded]);
 
   useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume;
-  }, [volume]);
+    if (audioRef.current) audioRef.current.volume = muted ? 0 : volume;
+  }, [volume, muted]);
 
   usePlaybackMod({ audioRef, mod, trackKey: currentSong?.id ?? '' });
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
@@ -401,6 +427,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       currentSong,
       isPlaying,
       volume,
+      muted,
       mod,
       rate,
       repeat,
@@ -415,6 +442,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       shuffle,
       seek,
       setVolume,
+      toggleMute,
       setMod,
       cycleRepeat,
       enqueue,
@@ -441,6 +469,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       currentSong,
       isPlaying,
       volume,
+      muted,
       mod,
       rate,
       repeat,
@@ -454,6 +483,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       previous,
       shuffle,
       seek,
+      setVolume,
+      toggleMute,
       cycleRepeat,
       enqueue,
       playNext,
