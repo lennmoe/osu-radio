@@ -25,12 +25,14 @@ import {
   IoVolumeMute,
   IoMusicalNotes,
   IoTimeOutline,
+  IoSettingsOutline,
 } from 'react-icons/io5';
 import { usePlaybackTime, usePlayer } from '@/components/PlayerProvider';
 import { VirtualList } from '@/components/VirtualList';
 import { NameInput } from '@/components/NameInput';
 import { PlaylistMenuButton } from '@/components/PlaylistMenuButton';
 import { NowPlayingPanel } from '@/components/NowPlayingPanel';
+import { SettingsDialog } from '@/components/SettingsDialog';
 import { playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
 import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
@@ -111,12 +113,23 @@ function NavItem({
 function Sidebar({ lib }: { lib: Lib }): JSX.Element {
   const p = usePlayer();
   const [creating, setCreating] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   return (
     <aside className="w-72 flex-shrink-0 flex flex-col gap-2 min-h-0">
       <div className="rounded-lg bg-[#121212] p-3 space-y-1">
-        <div className="px-3 pt-1 pb-3 text-xl font-extrabold tracking-tight">
-          osu<span className="text-primary">!</span>radio
+        <div className="flex items-center justify-between pl-3 pt-1 pb-3">
+          <span className="text-xl font-extrabold tracking-tight">
+            osu<span className="text-primary">!</span>radio
+          </span>
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className={`p-1.5 rounded-full ${MUTED} hover:text-white hover:bg-[#1f1f1f]`}
+            title="Settings"
+          >
+            <IoSettingsOutline className="w-5 h-5" />
+          </button>
         </div>
         <NavItem
           icon={<IoLibrary className="w-5 h-5" />}
@@ -202,6 +215,7 @@ function Sidebar({ lib }: { lib: Lib }): JSX.Element {
           ))}
         </div>
       </div>
+      {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </aside>
   );
 }
@@ -535,7 +549,9 @@ function MainView({ lib }: { lib: Lib }): JSX.Element {
                   ? 'Let’s find something for your playlist — hover a track and hit ⊕.'
                   : p.isScanning
                     ? 'Scanning your osu! Songs folder…'
-                    : 'Nothing here.'}
+                    : lib.view === 'all' && !p.songsDir
+                      ? 'osu! Songs folder not found — set it in Settings (gear icon).'
+                      : 'Nothing here.'}
             </div>
           ) : (
             <VirtualList

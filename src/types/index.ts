@@ -40,3 +40,13 @@ export const MOD_LABEL: Record<PlaybackMod, string> = {
   none: '',
   dt: 'Double Time',
 };
+
+export interface Settings {
+  osuPath: string | null;
+  discord: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  osuPath: null,
+  discord: true,
+};

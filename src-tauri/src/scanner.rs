@@ -32,7 +32,11 @@ fn audio_duration(path: &Path) -> f64 {
     read().unwrap_or(0.0)
 }
 
-pub fn songs_dir() -> Option<PathBuf> {
+pub fn songs_dir(custom: Option<&str>) -> Option<PathBuf> {
+    if let Some(custom) = custom {
+        let custom = Path::new(custom);
+        return [custom.join("Songs"), custom.to_path_buf()].into_iter().find(|p| p.is_dir());
+    }
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(p) = std::env::var("OSU_PATH") {
         candidates.push(p.into());

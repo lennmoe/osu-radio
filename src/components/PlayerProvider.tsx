@@ -2,23 +2,33 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { MOD_LABEL, MOD_RATE, PlaybackMod, Playlist, RepeatMode, Song } from '@/types';
+import { DEFAULT_SETTINGS, MOD_LABEL, MOD_RATE, PlaybackMod, Playlist, RepeatMode, Settings, Song } from '@/types';
 import { coverUrl, shuffled } from '@/lib/songs';
 import { useLikes } from '@/hooks/useLikes';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { usePlaybackMod } from '@/hooks/usePlaybackMod';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useMediaSession } from '@/hooks/useMediaSession';
+import { useSettings } from '@/hooks/useSettings';
 
 const REPEAT_KEY = 'osu-radio-repeat';
 const VOLUME_KEY = 'osu-radio-volume';
 const MUTED_KEY = 'osu-radio-muted';
 
+interface Library {
+  songsDir: string | null;
+  songs: Song[];
+}
+
 export interface PlayerApi {
   songs: Song[];
   songsById: Map<string, Song>;
+  songsDir: string | null;
   isScanning: boolean;
   rescan: () => void;
+
+  settings: Settings;
+  updateSettings: (patch: Partial<Settings>) => void;
 
   currentSong: Song | undefined;
   isPlaying: boolean;
@@ -88,6 +98,7 @@ function safePlay(audio: HTMLAudioElement | null): void {
 
 export function PlayerProvider({ children }: { children: ReactNode }): JSX.Element {
   const [songs, setSongs] = useState<Song[]>([]);
+  const [songsDir, setSongsDir] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(true);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [context, setContext] = useState<string[] | null>(null);
@@ -103,6 +114,10 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   const [queueIds, setQueueIds] = useState<string[]>([]);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const scanId = useRef(0);
+  const { settings, updateSettings } = useSettings();
+  const osuPath = settings ? settings.osuPath : undefined;
+  const discordEnabled = settings?.discord;
   const { likedSongs, toggleLike, isLiked } = useLikes();
   const {
     playlists,
@@ -150,22 +165,28 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     if (playToken > 0) safePlay(audioRef.current);
   }, [playToken]);
 
-  const loadSongs = useCallback(async (): Promise<void> => {
+  const loadSongs = useCallback(async (path: string | null): Promise<void> => {
+    const id = ++scanId.current;
     setIsScanning(true);
     try {
-      setSongs(await invoke<Song[]>('scan_songs'));
+      const library = await invoke<Library>('scan_songs', { osuPath: path });
+      if (id !== scanId.current) return;
+      setSongs(library.songs);
+      setSongsDir(library.songsDir);
     } catch (error) {
       console.error('[App] scan failed', error);
     } finally {
-      setIsScanning(false);
+      if (id === scanId.current) setIsScanning(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadSongs();
-  }, [loadSongs]);
+    if (osuPath !== undefined) void loadSongs(osuPath);
+  }, [osuPath, loadSongs]);
 
-  const rescan = useCallback(() => void loadSongs(), [loadSongs]);
+  const rescan = useCallback((): void => {
+    if (osuPath !== undefined) void loadSongs(osuPath);
+  }, [osuPath, loadSongs]);
 
   useEffect(() => {
     const stored = localStorage.getItem(REPEAT_KEY);
@@ -358,8 +379,13 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
 
   useEffect(() => {
+    if (discordEnabled === undefined) return;
+    invoke('discord_set_enabled', { enabled: discordEnabled }).catch(console.error);
+  }, [discordEnabled]);
+
+  useEffect(() => {
     const audio = audioRef.current;
-    if (!currentSong || !audio) return;
+    if (!discordEnabled || !currentSong || !audio) return;
 
     const timer = setTimeout(() => {
       invoke('discord_update', {
@@ -377,7 +403,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [currentSong, isPlaying, mod, rate, duration, seekCount]);
+  }, [discordEnabled, currentSong, isPlaying, mod, rate, duration, seekCount]);
 
   useMediaSession({
     song: currentSong,
@@ -422,8 +448,11 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     () => ({
       songs,
       songsById,
+      songsDir,
       isScanning,
       rescan,
+      settings: settings ?? DEFAULT_SETTINGS,
+      updateSettings,
       currentSong,
       isPlaying,
       volume,
@@ -464,8 +493,11 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     [
       songs,
       songsById,
+      songsDir,
       isScanning,
       rescan,
+      settings,
+      updateSettings,
       currentSong,
       isPlaying,
       volume,

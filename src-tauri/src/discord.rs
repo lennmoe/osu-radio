@@ -7,7 +7,7 @@ use std::{
     collections::HashMap,
     sync::{
         Mutex,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -34,6 +34,7 @@ pub struct Discord {
     client: Mutex<Option<DiscordIpcClient>>,
     covers: Mutex<HashMap<String, String>>,
     latest: AtomicU64,
+    disabled: AtomicBool,
 }
 
 impl Discord {
@@ -47,6 +48,9 @@ impl Discord {
 
     fn with_client(&self, f: impl FnOnce(&mut DiscordIpcClient) -> bool) {
         let mut guard = self.client.lock().unwrap();
+        if self.disabled.load(Ordering::SeqCst) {
+            return;
+        }
         if guard.is_none() {
             let id = std::env::var("DISCORD_CLIENT_ID").unwrap_or_else(|_| DEFAULT_CLIENT_ID.into());
             let mut client = DiscordIpcClient::new(id);
@@ -60,6 +64,17 @@ impl Discord {
             if let Some(mut c) = guard.take() {
                 let _ = c.close();
             }
+        }
+    }
+
+    pub fn set_enabled(&self, enabled: bool) {
+        self.disabled.store(!enabled, Ordering::SeqCst);
+        if enabled {
+            return;
+        }
+        if let Some(mut c) = self.client.lock().unwrap().take() {
+            let _ = c.clear_activity();
+            let _ = c.close();
         }
     }
 
