@@ -9,6 +9,7 @@ export interface Song {
   bpm: number;
   duration: number;
   dateAdded: number;
+  hasStoryboard?: boolean;
   remote?: boolean;
 }
 

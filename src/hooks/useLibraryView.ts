@@ -17,6 +17,7 @@ export function useLibraryView(initial: LibraryView = 'all') {
   const { songs, songsById, likedSongs, playlists, queue, playSong, playFromQueue } = usePlayer();
   const [view, setView] = useState<LibraryView>(initial);
   const [query, setQuery] = useState('');
+  const [storyboardOnly, setStoryboardOnly] = useState(false);
   const [sortKey, setSortKeyState] = useState<SortKey>('artist');
 
   useEffect(() => {
@@ -46,9 +47,9 @@ export function useLibraryView(initial: LibraryView = 'all') {
     else base = songs;
 
     const q = query.trim().toLowerCase();
-    const filtered = q ? base.filter((s) => matchesQuery(s, q)) : base;
+    const filtered = base.filter((s) => (!q || matchesQuery(s, q)) && (!storyboardOnly || s.hasStoryboard));
     return playlist ? filtered : sortSongs(filtered, sortKey);
-  }, [view, queue, songs, likedSongs, playlist, songsById, query, sortKey]);
+  }, [view, queue, songs, likedSongs, playlist, songsById, query, sortKey, storyboardOnly]);
 
   const ids = useMemo(() => items.map((s) => s.id), [items]);
 
@@ -69,6 +70,8 @@ export function useLibraryView(initial: LibraryView = 'all') {
     setView,
     query,
     setQuery,
+    storyboardOnly,
+    setStoryboardOnly,
     sortKey,
     setSortKey,
     items,

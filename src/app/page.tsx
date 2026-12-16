@@ -22,6 +22,7 @@ import {
   IoTrophy,
   IoRadio,
   IoSettingsOutline,
+  IoFilmOutline,
 } from 'react-icons/io5';
 import { usePlayer } from '@/components/PlayerProvider';
 import { VirtualList } from '@/components/VirtualList';
@@ -324,14 +325,27 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
       </div>
 
       {lib.isSearchable && (
-        <div className="relative">
-          <IoSearch className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${MUTED}`} />
-          <input
-            value={lib.query}
-            onChange={(e) => lib.setQuery(e.target.value)}
-            placeholder={pl ? 'Search in playlist' : 'Song, artist or mapper'}
-            className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-white/[0.06] border border-white/10 text-sm outline-none focus:border-primary/60 placeholder-[#8a8a8a]"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <IoSearch className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${MUTED}`} />
+            <input
+              value={lib.query}
+              onChange={(e) => lib.setQuery(e.target.value)}
+              placeholder={pl ? 'Search in playlist' : 'Song, artist or mapper'}
+              className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-white/[0.06] border border-white/10 text-sm outline-none focus:border-primary/60 placeholder-[#8a8a8a]"
+            />
+          </div>
+          <button
+            onClick={() => lib.setStoryboardOnly(!lib.storyboardOnly)}
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg border text-sm font-semibold transition ${
+              lib.storyboardOnly
+                ? 'bg-primary/20 border-primary/50 text-primary'
+                : `bg-white/[0.06] border-white/10 ${MUTED} hover:text-white`
+            }`}
+            title="Only show maps with a storyboard"
+          >
+            <IoFilmOutline className="w-4 h-4" /> Storyboard
+          </button>
         </div>
       )}
     </div>
@@ -386,8 +400,13 @@ function TrackRow({
           className="w-10 h-10 rounded object-cover flex-shrink-0 bg-[#282828]"
         />
         <div className="min-w-0">
-          <div className={`truncate font-semibold ${active ? 'text-primary' : 'text-white'}`}>
-            {song.title}
+          <div
+            className={`flex items-center gap-1.5 font-semibold ${active ? 'text-primary' : 'text-white'}`}
+          >
+            <span className="truncate">{song.title}</span>
+            {song.hasStoryboard && (
+              <IoFilmOutline className="w-3.5 h-3.5 flex-shrink-0 text-white/40" title="Has a storyboard" />
+            )}
           </div>
           <div className={`text-sm truncate ${MUTED}`}>{song.artist}</div>
         </div>

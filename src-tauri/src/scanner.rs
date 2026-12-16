@@ -3,6 +3,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use std::{
     fs,
+    io::Read,
     path::{Path, PathBuf},
     time::UNIX_EPOCH,
 };
@@ -21,6 +22,7 @@ pub struct Song {
     bpm: u32,
     duration: f64,
     date_added: f64,
+    has_storyboard: bool,
 }
 
 fn audio_duration(path: &Path) -> f64 {
@@ -67,6 +69,7 @@ struct OsuMeta {
     beatmap_set_id: String,
     audio_filename: String,
     bpm: u32,
+    storyboard: bool,
 }
 
 fn parse_osu(content: &str) -> OsuMeta {
@@ -95,6 +98,9 @@ fn parse_osu(content: &str) -> OsuMeta {
                     _ => {}
                 }
             }
+            "[Events]" if !meta.storyboard => {
+                meta.storyboard = is_sprite(line);
+            }
             "[TimingPoints]" if meta.bpm == 0 => {
                 let beat_length = line.split(',').nth(1).and_then(|v| v.trim().parse::<f64>().ok());
                 if let Some(bl) = beat_length.filter(|bl| bl.is_finite() && *bl > 0.0) {
@@ -106,6 +112,16 @@ fn parse_osu(content: &str) -> OsuMeta {
         }
     }
     meta
+}
+
+fn is_sprite(line: &str) -> bool {
+    line.starts_with("Sprite,") || line.starts_with("Animation,")
+}
+
+fn osb_has_sprites(path: &Path) -> bool {
+    let mut head = Vec::new();
+    let read = fs::File::open(path).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
+    read.is_ok() && String::from_utf8_lossy(&head).lines().any(|l| is_sprite(l.trim_start()))
 }
 
 fn has_ext(name: &str, exts: &[&str]) -> bool {
@@ -150,6 +166,12 @@ pub fn read_folder(folder: &Path) -> Option<Song> {
         meta.beatmap_set_id
     };
 
+    let has_storyboard = meta.storyboard
+        || files
+            .iter()
+            .filter(|f| has_ext(f, &[".osb"]))
+            .any(|f| osb_has_sprites(&folder.join(f)));
+
     Some(Song {
         id: folder_name,
         beatmap_set_id,
@@ -161,5 +183,6 @@ pub fn read_folder(folder: &Path) -> Option<Song> {
         bpm: meta.bpm,
         duration: audio_duration(&audio),
         date_added,
+        has_storyboard,
     })
 }
