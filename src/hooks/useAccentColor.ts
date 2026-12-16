@@ -33,9 +33,14 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   return [h * 360, s * 100, l * 100];
 }
 
-export function useAccentColor(imageUrl: string): void {
+export function useAccentColor(imageUrl: string, fixed: string | null): void {
   useEffect(() => {
     const root = document.documentElement;
+
+    if (fixed) {
+      root.style.setProperty('--primary', fixed);
+      return;
+    }
 
     if (!imageUrl) {
       root.style.setProperty('--primary', DEFAULT_PRIMARY);
@@ -98,5 +103,5 @@ export function useAccentColor(imageUrl: string): void {
     return () => {
       cancelled = true;
     };
-  }, [imageUrl]);
+  }, [imageUrl, fixed]);
 }

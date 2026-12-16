@@ -425,7 +425,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, [volume, muted, applyVolume]);
 
   usePlaybackMod({ audioRef, mod, trackKey: currentSong?.id ?? '' });
-  useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '');
+  const accent = settings?.accent ?? 'auto';
+  useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '', accent === 'auto' ? null : accent);
 
   useEffect(() => {
     if (discordEnabled === undefined) return;

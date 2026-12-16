@@ -65,10 +65,23 @@ export interface Settings {
   osuPath: string | null;
   discord: boolean;
   fade: boolean;
+  accent: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   osuPath: null,
   discord: true,
   fade: true,
+  accent: 'auto',
 };
+
+export const ACCENTS: { name: string; value: string }[] = [
+  { name: 'Pink', value: '333 90% 62%' },
+  { name: 'Red', value: '0 84% 62%' },
+  { name: 'Orange', value: '24 95% 58%' },
+  { name: 'Yellow', value: '45 93% 56%' },
+  { name: 'Green', value: '142 70% 50%' },
+  { name: 'Cyan', value: '188 85% 52%' },
+  { name: 'Blue', value: '217 91% 62%' },
+  { name: 'Violet', value: '262 83% 66%' },
+];

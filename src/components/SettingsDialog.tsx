@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { open } from '@tauri-apps/plugin-dialog';
 import { IoClose, IoFolderOpenOutline, IoRefresh } from 'react-icons/io5';
+import { ACCENTS } from '@/types';
 import { usePlayer } from './PlayerProvider';
 
 const MUTED = 'text-[#a7a7a7]';
@@ -108,6 +109,33 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
           <Row title="Discord Rich Presence" description="Show what you're listening to on your Discord profile">
             <Toggle checked={p.settings.discord} onChange={(discord) => p.updateSettings({ discord })} label="Discord Rich Presence" />
           </Row>
+
+          <div className="py-4 border-b border-white/10">
+            <div className="font-semibold">Accent color</div>
+            <div className={`text-sm ${MUTED}`}>Auto follows the cover of the current map</div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => p.updateSettings({ accent: 'auto' })}
+                className={`px-3 h-8 rounded-full text-sm font-semibold border transition ${
+                  p.settings.accent === 'auto' ? 'border-white text-white' : `border-white/20 ${MUTED} hover:text-white`
+                }`}
+              >
+                Auto
+              </button>
+              {ACCENTS.map((a) => (
+                <button
+                  key={a.value}
+                  onClick={() => p.updateSettings({ accent: a.value })}
+                  title={a.name}
+                  aria-label={a.name}
+                  className={`w-8 h-8 rounded-full transition hover:scale-110 ${
+                    p.settings.accent === a.value ? 'ring-2 ring-white ring-offset-2 ring-offset-[#181818]' : ''
+                  }`}
+                  style={{ background: `hsl(${a.value})` }}
+                />
+              ))}
+            </div>
+          </div>
 
           <Row title="Fade between tracks" description="Smoothly fade out and in when the track changes">
             <Toggle checked={p.settings.fade} onChange={(fade) => p.updateSettings({ fade })} label="Fade between tracks" />
