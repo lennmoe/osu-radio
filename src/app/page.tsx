@@ -20,6 +20,8 @@ import {
   IoTimeOutline,
   IoChevronBack,
   IoTrophy,
+  IoRadio,
+  IoSettingsOutline,
 } from 'react-icons/io5';
 import { usePlayer } from '@/components/PlayerProvider';
 import { VirtualList } from '@/components/VirtualList';
@@ -78,7 +80,7 @@ function EqBars({ playing }: { playing: boolean }): JSX.Element {
   );
 }
 
-function Tab({
+function RailButton({
   icon,
   label,
   active,
@@ -94,53 +96,65 @@ function Tab({
   return (
     <button
       onClick={onClick}
-      className={`relative flex items-center gap-2 h-12 font-semibold transition ${
-        active ? 'text-primary' : `${MUTED} hover:text-white`
+      title={label}
+      className={`relative w-14 py-2 rounded-xl flex flex-col items-center gap-1 text-[10px] font-semibold transition ${
+        active ? 'bg-primary/15 text-primary' : `${MUTED} hover:text-white hover:bg-white/[0.06]`
       }`}
     >
+      {active && <span className="absolute -left-2 top-2 bottom-2 w-1 rounded-r-full bg-primary" />}
       {icon}
       {label}
       {count !== undefined && count > 0 && (
-        <span className="px-1.5 rounded-full bg-white/10 text-[11px] text-white tabular-nums">{count}</span>
+        <span className="absolute top-0.5 right-1 min-w-[18px] px-1 rounded-full bg-white/15 text-[9px] leading-4 text-white tabular-nums">
+          {count > 999 ? '999+' : count}
+        </span>
       )}
-      {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />}
     </button>
   );
 }
 
-function Tabs({ lib }: { lib: Lib }): JSX.Element {
+function Rail({ lib, onOpenSettings }: { lib: Lib; onOpenSettings: () => void }): JSX.Element {
   const p = usePlayer();
   const is = (v: LibraryView): boolean => lib.view === v;
+  const icon = 'w-5 h-5';
   return (
-    <nav className="flex items-center gap-7 px-6 border-b border-white/10 flex-shrink-0">
-      <Tab icon={<IoLibrary className="w-4 h-4" />} label="Library" active={is('all')} onClick={() => lib.setView('all')} />
-      <Tab
-        icon={<IoHeart className="w-4 h-4" />}
+    <nav className="w-[72px] flex-shrink-0 rounded-lg bg-[#101014] flex flex-col items-center py-4 gap-1.5">
+      <div
+        className="mb-3 w-10 h-10 rounded-xl bg-primary text-black flex items-center justify-center shadow-[0_6px_20px_hsl(var(--primary)/0.35)]"
+        title="osu!radio"
+      >
+        <IoRadio className="w-6 h-6" />
+      </div>
+      <RailButton icon={<IoLibrary className={icon} />} label="Library" active={is('all')} onClick={() => lib.setView('all')} />
+      <RailButton
+        icon={<IoHeart className={icon} />}
         label="Liked"
         active={is('liked')}
         onClick={() => lib.setView('liked')}
         count={p.likedSongs.size}
       />
-      <Tab
-        icon={<IoList className="w-4 h-4" />}
+      <RailButton
+        icon={<IoList className={icon} />}
         label="Queue"
         active={is('queue')}
         onClick={() => lib.setView('queue')}
         count={p.queue.length}
       />
-      <Tab
-        icon={<IoAlbums className="w-4 h-4" />}
+      <RailButton
+        icon={<IoAlbums className={icon} />}
         label="Playlists"
         active={is('playlists') || Boolean(lib.playlist)}
         onClick={() => lib.setView('playlists')}
-        count={p.playlists.length}
       />
-      <Tab
-        icon={<IoTrophy className="w-4 h-4" />}
+      <RailButton
+        icon={<IoTrophy className={icon} />}
         label="OWC"
         active={lib.view.startsWith('owc')}
         onClick={() => lib.setView('owc')}
       />
+      <div className="mt-auto">
+        <RailButton icon={<IoSettingsOutline className={icon} />} label="Settings" active={false} onClick={onOpenSettings} />
+      </div>
     </nav>
   );
 }
@@ -308,7 +322,7 @@ function TrackRow({
           <EqBars playing={p.isPlaying} />
         ) : (
           <>
-            <span className="group-hover:hidden">{String(index + 1).padStart(2, '0')}</span>
+            <span className="group-hover:hidden">{index + 1}</span>
             <IoPlaySharp className="w-4 h-4 hidden group-hover:inline text-white" />
           </>
         )}
@@ -481,8 +495,7 @@ function TrackList({ lib }: { lib: Lib }): JSX.Element {
 
 function Browser({ lib }: { lib: Lib }): JSX.Element {
   return (
-    <main className="flex-1 min-w-0 rounded-lg bg-[#121212] overflow-hidden flex flex-col">
-      <Tabs lib={lib} />
+    <main className="flex-1 min-w-0 rounded-lg bg-[#101014] overflow-hidden flex flex-col">
       {lib.view.startsWith('owc') ? (
         <OwcView view={lib.view} setView={lib.setView} />
       ) : (
@@ -520,7 +533,8 @@ export default function Home(): JSX.Element {
 
   return (
     <div className="h-screen flex bg-black text-white p-2 gap-2 overflow-hidden">
-      <Stage onOpenSettings={() => setSettingsOpen(true)} onOpenQueue={() => lib.setView('queue')} />
+      <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
+      <Stage onOpenQueue={() => lib.setView('queue')} />
       <Browser lib={lib} />
       {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </div>

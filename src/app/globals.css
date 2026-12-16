@@ -6,7 +6,7 @@
   :root {
     --background: 240 10% 4%;
     --foreground: 0 0% 98%;
-    --primary: 333 90% 62%;
+    --primary: 262 83% 66%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 6% 12%;
     --secondary-foreground: 0 0% 98%;
@@ -16,7 +16,7 @@
     --accent-foreground: 0 0% 100%;
     --border: 0 0% 100%;
     --input: 240 5% 18%;
-    --ring: 333 90% 62%;
+    --ring: 262 83% 66%;
     --card: 240 8% 8%;
     --card-foreground: 0 0% 98%;
   }

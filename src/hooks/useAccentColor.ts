@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-const DEFAULT_PRIMARY = '333 90% 62%';
+const DEFAULT_PRIMARY = '262 83% 66%';
 
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   r /= 255;
