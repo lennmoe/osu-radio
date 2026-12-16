@@ -79,16 +79,6 @@ impl Discord {
         }
     }
 
-    pub fn set_idle(&self) {
-        self.with_client(|c| {
-            let activity = Activity::new()
-                .details("Idle")
-                .activity_type(ActivityType::Listening)
-                .assets(Assets::new().large_image(IDLE_KEY));
-            c.set_activity(activity).is_ok()
-        });
-    }
-
     fn cover_key(&self, beatmap_set_id: &str) -> String {
         if beatmap_set_id.is_empty() {
             return IDLE_KEY.into();
@@ -110,6 +100,11 @@ impl Discord {
     }
 
     pub fn update(&self, seq: u64, p: Presence) {
+        if !p.is_playing {
+            self.with_client(|c| !self.is_latest(seq) || c.clear_activity().is_ok());
+            return;
+        }
+
         let cover = self.cover_key(&p.beatmap_set_id);
         let map_url = format!("https://osu.ppy.sh/beatmapsets/{}", p.beatmap_set_id);
         let buttons = if p.beatmap_set_id.is_empty() {
@@ -118,27 +113,21 @@ impl Discord {
             vec![Button::new("Go to this map on osu!", map_url.as_str())]
         };
 
-        if p.is_playing {
-            let details = if p.mod_label.is_empty() { p.title.clone() } else { format!("{} +{}", p.title, p.mod_short) };
-            let mut activity = Activity::new()
-                .details(details)
-                .state(p.artist.as_str())
-                .activity_type(ActivityType::Listening)
-                .assets(Assets::new().large_image(cover.as_str()))
-                .buttons(buttons);
-            if let Some(ts) = timestamps(p.current_time, p.duration, p.rate) {
-                activity = activity.timestamps(ts);
-            }
-            self.with_client(|c| !self.is_latest(seq) || c.set_activity(activity).is_ok());
-        } else {
-            let large_text = if p.mod_label.is_empty() { "Paused".to_string() } else { format!("{} · Paused", p.mod_label) };
-            let activity = Activity::new()
-                .state(p.artist.as_str())
-                .activity_type(ActivityType::Listening)
-                .assets(Assets::new().large_image(cover.as_str()).large_text(large_text))
-                .buttons(buttons);
-            self.with_client(|c| !self.is_latest(seq) || c.set_activity(activity).is_ok());
+        let details = if p.mod_short.is_empty() { p.title.clone() } else { format!("{} +{}", p.title, p.mod_short) };
+        let mut activity = Activity::new()
+            .details(details)
+            .state(p.artist.as_str())
+            .activity_type(ActivityType::Listening)
+            .assets(if p.mod_label.is_empty() {
+                Assets::new().large_image(cover.as_str())
+            } else {
+                Assets::new().large_image(cover.as_str()).large_text(p.mod_label.as_str())
+            })
+            .buttons(buttons);
+        if let Some(ts) = timestamps(p.current_time, p.duration, p.rate) {
+            activity = activity.timestamps(ts);
         }
+        self.with_client(|c| !self.is_latest(seq) || c.set_activity(activity).is_ok());
     }
 }
 

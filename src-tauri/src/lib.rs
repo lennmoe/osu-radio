@@ -94,8 +94,6 @@ fn set_transparency(window: tauri::WebviewWindow, enabled: bool) -> Result<(), S
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let discord = Arc::new(discord::Discord::default());
-    let idle = Arc::clone(&discord);
-    std::thread::spawn(move || idle.set_idle());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
