@@ -55,6 +55,7 @@ export interface PlayerApi {
   previous: () => void;
   shuffle: () => void;
   seek: (time: number) => void;
+  getAudioTime: () => number;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
   setMod: (mod: PlaybackMod) => void;
@@ -362,6 +363,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     setCurrentTime(time);
   }, []);
 
+  const getAudioTime = useCallback((): number => (audioRef.current?.currentTime ?? 0) * 1000, []);
+
   const enqueue = useCallback((id: string): void => {
     setQueueIds((q) => (q.includes(id) ? q : [...q, id]));
   }, []);
@@ -576,6 +579,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       previous,
       shuffle,
       seek,
+      getAudioTime,
       setVolume,
       toggleMute,
       setMod,
@@ -624,6 +628,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       previous,
       shuffle,
       seek,
+      getAudioTime,
       setVolume,
       toggleMute,
       cycleRepeat,

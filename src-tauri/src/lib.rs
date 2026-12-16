@@ -1,9 +1,10 @@
 mod discord;
 mod packs;
 mod scanner;
+mod storyboard;
 
 use serde::Serialize;
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 use tauri::{AppHandle, Manager, State};
 
 #[derive(Serialize, Default)]
@@ -56,6 +57,20 @@ async fn owc_download(pack_url: String, set_id: u64, osu_path: Option<String>) -
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn read_storyboard(folder: String, osu_path: Option<String>) -> Result<storyboard::Files, String> {
+    let root = scanner::songs_dir(osu_path.as_deref()).ok_or("osu! Songs folder not found")?;
+    let (Ok(root), Ok(dir)) = (root.canonicalize(), PathBuf::from(folder).canonicalize()) else {
+        return Err("map folder not found".into());
+    };
+    if !dir.starts_with(&root) {
+        return Err("map folder is outside the Songs folder".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || storyboard::read(&dir))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let discord = Arc::new(discord::Discord::default());
@@ -66,7 +81,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(discord)
-        .invoke_handler(tauri::generate_handler![scan_songs, discord_update, discord_set_enabled, owc_download])
+        .invoke_handler(tauri::generate_handler![scan_songs, discord_update, discord_set_enabled, owc_download, read_storyboard])
         .run(tauri::generate_context!())
         .expect("error while running osu!radio");
 }
