@@ -1,14 +1,9 @@
 'use client';
 
-import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { LuPanelRight } from 'react-icons/lu';
+import { ReactNode, useCallback, useState } from 'react';
 import {
   IoPlaySharp,
-  IoPauseSharp,
-  IoPlaySkipBackSharp,
-  IoPlaySkipForwardSharp,
   IoShuffle,
-  IoRepeat,
   IoHeart,
   IoHeartOutline,
   IoAdd,
@@ -21,21 +16,19 @@ import {
   IoLibrary,
   IoAlbums,
   IoSearch,
-  IoVolumeHigh,
-  IoVolumeMute,
   IoMusicalNotes,
   IoTimeOutline,
-  IoSettingsOutline,
+  IoChevronBack,
 } from 'react-icons/io5';
-import { usePlaybackTime, usePlayer } from '@/components/PlayerProvider';
+import { usePlayer } from '@/components/PlayerProvider';
 import { VirtualList } from '@/components/VirtualList';
 import { NameInput } from '@/components/NameInput';
 import { PlaylistMenuButton } from '@/components/PlaylistMenuButton';
-import { NowPlayingPanel } from '@/components/NowPlayingPanel';
 import { SettingsDialog } from '@/components/SettingsDialog';
-import { playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
+import { Stage } from '@/components/Stage';
+import { LibraryView, playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
-import { MOD_LABEL, MOD_RATE, MOD_SHORT, MODS, Playlist, Song, SortKey, SORT_LABEL } from '@/types';
+import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
 
 type Lib = ReturnType<typeof useLibraryView>;
 
@@ -83,7 +76,7 @@ function EqBars({ playing }: { playing: boolean }): JSX.Element {
   );
 }
 
-function NavItem({
+function Tab({
   icon,
   label,
   active,
@@ -99,208 +92,57 @@ function NavItem({
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-4 px-3 py-2 rounded-md font-semibold transition ${
-        active ? 'text-white bg-[#232323]' : `${MUTED} hover:text-white`
+      className={`relative flex items-center gap-2 h-12 font-semibold transition ${
+        active ? 'text-primary' : `${MUTED} hover:text-white`
       }`}
     >
       {icon}
-      <span className="flex-1 text-left">{label}</span>
-      {count !== undefined && count > 0 && <span className="text-xs font-normal tabular-nums">{count}</span>}
+      {label}
+      {count !== undefined && count > 0 && (
+        <span className="px-1.5 rounded-full bg-white/10 text-[11px] text-white tabular-nums">{count}</span>
+      )}
+      {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />}
     </button>
   );
 }
 
-function Sidebar({ lib }: { lib: Lib }): JSX.Element {
+function Tabs({ lib }: { lib: Lib }): JSX.Element {
   const p = usePlayer();
-  const [creating, setCreating] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const closeSettings = useCallback(() => setSettingsOpen(false), []);
-
+  const is = (v: LibraryView): boolean => lib.view === v;
   return (
-    <aside className="w-72 flex-shrink-0 flex flex-col gap-2 min-h-0">
-      <div className="rounded-lg bg-[#121212] p-3 space-y-1">
-        <div className="flex items-center justify-between pl-3 pt-1 pb-3">
-          <span className="text-xl font-extrabold tracking-tight">
-            osu<span className="text-primary">!</span>radio
-          </span>
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className={`p-1.5 rounded-full ${MUTED} hover:text-white hover:bg-[#1f1f1f]`}
-            title="Settings"
-          >
-            <IoSettingsOutline className="w-5 h-5" />
-          </button>
-        </div>
-        <NavItem
-          icon={<IoLibrary className="w-5 h-5" />}
-          label="Library"
-          active={lib.view === 'all'}
-          onClick={() => lib.setView('all')}
-          count={p.songs.length}
-        />
-        <NavItem
-          icon={<IoHeart className="w-5 h-5" />}
-          label="Liked Songs"
-          active={lib.view === 'liked'}
-          onClick={() => lib.setView('liked')}
-          count={p.likedSongs.size}
-        />
-        <NavItem
-          icon={<IoList className="w-5 h-5" />}
-          label="Queue"
-          active={lib.view === 'queue'}
-          onClick={() => lib.setView('queue')}
-          count={p.queue.length}
-        />
-      </div>
-
-      <div className="rounded-lg bg-[#121212] flex-1 min-h-0 flex flex-col">
-        <div className="flex items-center justify-between px-4 pt-4 pb-2">
-          <button
-            onClick={() => lib.setView('playlists')}
-            className={`flex items-center gap-3 font-semibold transition ${
-              lib.view === 'playlists' ? 'text-white' : `${MUTED} hover:text-white`
-            }`}
-          >
-            <IoAlbums className="w-5 h-5" /> Your Playlists
-          </button>
-          <button
-            onClick={() => setCreating(true)}
-            className={`p-1.5 rounded-full ${MUTED} hover:text-white hover:bg-[#1f1f1f]`}
-            title="Create playlist"
-          >
-            <IoAdd className="w-5 h-5" />
-          </button>
-        </div>
-        {creating && (
-          <div className="px-3 pb-2">
-            <NameInput
-              placeholder="My playlist #1"
-              onSubmit={(name) => {
-                setCreating(false);
-                lib.setView(playlistView(p.createPlaylist(name)));
-              }}
-              onCancel={() => setCreating(false)}
-              className="w-full px-3 py-2 rounded-md bg-[#2a2a2a] text-sm outline-none ring-1 ring-transparent focus:ring-white/40 placeholder-[#7a7a7a]"
-            />
-          </div>
-        )}
-        <div className="flex-1 overflow-y-auto px-2 pb-2">
-          {p.playlists.length === 0 && !creating && (
-            <div className="m-2 p-4 rounded-lg bg-[#1f1f1f] space-y-3">
-              <div className="font-semibold text-sm">Create your first playlist</div>
-              <div className={`text-xs ${MUTED}`}>It&apos;s easy, we&apos;ll help you.</div>
-              <button
-                onClick={() => setCreating(true)}
-                className="px-4 py-1.5 rounded-full bg-white text-black text-sm font-bold hover:scale-105 transition"
-              >
-                Create playlist
-              </button>
-            </div>
-          )}
-          {p.playlists.map((pl) => (
-            <button
-              key={pl.id}
-              onClick={() => lib.setView(playlistView(pl.id))}
-              className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition ${
-                lib.playlist?.id === pl.id ? 'bg-[#232323]' : 'hover:bg-[#1a1a1a]'
-              }`}
-            >
-              <Mosaic playlist={pl} className="w-12 h-12 rounded" />
-              <div className="min-w-0">
-                <div className={`truncate ${lib.playlist?.id === pl.id ? 'text-primary' : ''}`}>{pl.name}</div>
-                <div className={`text-xs ${MUTED}`}>Playlist · {pl.songIds.length} tracks</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-      {settingsOpen && <SettingsDialog onClose={closeSettings} />}
-    </aside>
+    <nav className="flex items-center gap-7 px-6 border-b border-white/10 flex-shrink-0">
+      <Tab icon={<IoLibrary className="w-4 h-4" />} label="Library" active={is('all')} onClick={() => lib.setView('all')} />
+      <Tab
+        icon={<IoHeart className="w-4 h-4" />}
+        label="Liked"
+        active={is('liked')}
+        onClick={() => lib.setView('liked')}
+        count={p.likedSongs.size}
+      />
+      <Tab
+        icon={<IoList className="w-4 h-4" />}
+        label="Queue"
+        active={is('queue')}
+        onClick={() => lib.setView('queue')}
+        count={p.queue.length}
+      />
+      <Tab
+        icon={<IoAlbums className="w-4 h-4" />}
+        label="Playlists"
+        active={is('playlists') || Boolean(lib.playlist)}
+        onClick={() => lib.setView('playlists')}
+        count={p.playlists.length}
+      />
+    </nav>
   );
 }
 
-function Hero({ lib }: { lib: Lib }): JSX.Element {
+function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Element {
   const p = usePlayer();
   const [renaming, setRenaming] = useState(false);
   const pl = lib.playlist;
-
-  let tile: ReactNode;
-  let kind: string;
-  let title: ReactNode;
-  let meta: string;
-
-  if (pl) {
-    tile = <Mosaic playlist={pl} className="w-44 h-44 rounded-md shadow-[0_8px_40px_rgba(0,0,0,.6)]" />;
-    kind = 'Playlist';
-    title = renaming ? (
-      <NameInput
-        initial={pl.name}
-        onSubmit={(name) => {
-          p.renamePlaylist(pl.id, name);
-          setRenaming(false);
-        }}
-        onCancel={() => setRenaming(false)}
-        className="w-full bg-transparent text-6xl font-black tracking-tight outline-none border-b border-white/30"
-      />
-    ) : (
-      <button onClick={() => setRenaming(true)} className="text-left hover:underline decoration-2" title="Rename">
-        {pl.name}
-      </button>
-    );
-    meta = `${pl.songIds.length} tracks`;
-  } else {
-    const gradient =
-      lib.view === 'liked' ? 'from-[#450af5] to-primary' : lib.view === 'queue' ? 'from-[#1e3264] to-[#27856a]' : 'from-primary to-[#7c3aed]';
-    const icon =
-      lib.view === 'liked' ? (
-        <IoHeart className="w-16 h-16" />
-      ) : lib.view === 'queue' ? (
-        <IoList className="w-16 h-16" />
-      ) : lib.view === 'playlists' ? (
-        <IoAlbums className="w-16 h-16" />
-      ) : (
-        <IoLibrary className="w-16 h-16" />
-      );
-    tile = (
-      <div className={`w-44 h-44 rounded-md bg-gradient-to-br ${gradient} flex items-center justify-center shadow-[0_8px_40px_rgba(0,0,0,.6)]`}>
-        {icon}
-      </div>
-    );
-    kind = lib.view === 'playlists' ? 'Collection' : lib.view === 'queue' ? 'Up next' : 'Library';
-    title =
-      lib.view === 'liked' ? 'Liked Songs' : lib.view === 'queue' ? 'Queue' : lib.view === 'playlists' ? 'Your Playlists' : 'All tracks';
-    meta =
-      lib.view === 'playlists'
-        ? `${p.playlists.length} playlists`
-        : lib.view === 'queue'
-          ? `${p.queue.length} tracks`
-          : `${lib.items.length} tracks`;
-  }
-
-  return (
-    <div className="relative px-8 pt-16 pb-6 flex items-end gap-6">
-      {tile}
-      <div className="min-w-0 flex-1 pb-1">
-        <div className="text-sm font-semibold">{kind}</div>
-        <h1 className="text-6xl font-black tracking-tight truncate py-2">{title}</h1>
-        <div className={`text-sm ${MUTED} flex items-center gap-2`}>
-          <span className="font-semibold text-white">osu!radio</span> · {meta}
-          {lib.view === 'all' && (
-            <button onClick={p.rescan} disabled={p.isScanning} className="ml-1 hover:text-white" title="Rescan library">
-              <IoRefresh className={`w-4 h-4 ${p.isScanning ? 'animate-spin' : ''}`} />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ActionBar({ lib }: { lib: Lib }): JSX.Element {
-  const p = usePlayer();
-  const pl = lib.playlist;
   const ids = lib.items.map((s) => s.id);
+  const round = `p-2 rounded-full ${MUTED} hover:text-white hover:bg-white/10 transition`;
 
   const playAll = (): void => {
     if (pl) p.playPlaylist(pl.id);
@@ -315,73 +157,119 @@ function ActionBar({ lib }: { lib: Lib }): JSX.Element {
     if (order[0]) p.playSong(order[0], order);
   };
 
+  let title: ReactNode =
+    lib.view === 'liked' ? 'Liked Songs' : lib.view === 'queue' ? 'Queue' : lib.view === 'playlists' ? 'Playlists' : 'Library';
+  if (pl) {
+    title = renaming ? (
+      <NameInput
+        initial={pl.name}
+        onSubmit={(name) => {
+          p.renamePlaylist(pl.id, name);
+          setRenaming(false);
+        }}
+        onCancel={() => setRenaming(false)}
+        className="w-full bg-transparent outline-none border-b border-white/30"
+      />
+    ) : (
+      <button onClick={() => setRenaming(true)} className="text-left hover:underline decoration-2 truncate max-w-full" title="Rename">
+        {pl.name}
+      </button>
+    );
+  }
+  const count = lib.view === 'playlists' ? p.playlists.length : lib.items.length;
+
   return (
-    <div className="relative px-8 pb-4 flex items-center gap-5">
-      {lib.view !== 'playlists' && (
-        <>
-          <button
-            onClick={playAll}
-            disabled={lib.items.length === 0}
-            className="w-14 h-14 rounded-full bg-primary text-black flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-lg disabled:opacity-40"
-            aria-label="Play"
-          >
-            <IoPlaySharp className="w-6 h-6 ml-0.5" />
+    <div className="px-6 pt-5 pb-3 space-y-4 flex-shrink-0">
+      <div className="flex items-center gap-3">
+        {pl && (
+          <button onClick={() => lib.setView('playlists')} className={round} title="Back to playlists">
+            <IoChevronBack className="w-5 h-5" />
           </button>
-          {lib.view !== 'queue' && (
-            <button onClick={shuffleAll} className={`${MUTED} hover:text-white`} title="Shuffle play">
-              <IoShuffle className="w-8 h-8" />
+        )}
+        <h1 className="text-3xl font-black tracking-tight min-w-0 flex items-baseline gap-3">
+          <span className="truncate">{title}</span>
+          <span className={`text-sm font-semibold tabular-nums ${MUTED}`}>{count.toLocaleString()}</span>
+        </h1>
+
+        <div className="ml-auto flex items-center gap-1">
+          {lib.isSortable && (
+            <select
+              value={lib.sortKey}
+              onChange={(e) => lib.setSortKey(e.target.value as SortKey)}
+              className={`bg-transparent text-sm font-semibold ${MUTED} hover:text-white outline-none cursor-pointer mr-1`}
+            >
+              {SORT_OPTIONS.map((k) => (
+                <option key={k} value={k} className="bg-[#282828] text-white">
+                  {SORT_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          )}
+          {lib.view === 'all' && (
+            <button onClick={p.rescan} disabled={p.isScanning} className={round} title="Rescan library">
+              <IoRefresh className={`w-4 h-4 ${p.isScanning ? 'animate-spin' : ''}`} />
             </button>
           )}
-        </>
-      )}
-      {pl && (
-        <button
-          onClick={() => {
-            if (confirm(`Delete playlist "${pl.name}"?`)) p.deletePlaylist(pl.id);
-          }}
-          className={`${MUTED} hover:text-red-400`}
-          title="Delete playlist"
-        >
-          <IoTrashOutline className="w-6 h-6" />
-        </button>
-      )}
-      {lib.view === 'queue' && p.queue.length > 0 && (
-        <button onClick={p.clearQueue} className={`text-sm font-semibold ${MUTED} hover:text-white`}>
-          Clear queue
-        </button>
-      )}
-
-      <div className="ml-auto flex items-center gap-3">
-        {lib.isSearchable && (
-          <div className="relative">
-            <IoSearch className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${MUTED}`} />
-            <input
-              value={lib.query}
-              onChange={(e) => lib.setQuery(e.target.value)}
-              placeholder={pl ? 'Search in playlist' : 'Search tracks'}
-              className="w-64 pl-9 pr-3 py-2 rounded-md bg-white/10 text-sm outline-none focus:bg-white/15 placeholder-[#8a8a8a]"
-            />
-          </div>
-        )}
-        {lib.isSortable && (
-          <select
-            value={lib.sortKey}
-            onChange={(e) => lib.setSortKey(e.target.value as SortKey)}
-            className={`bg-transparent text-sm ${MUTED} hover:text-white outline-none cursor-pointer`}
-          >
-            {SORT_OPTIONS.map((k) => (
-              <option key={k} value={k} className="bg-[#282828] text-white">
-                {SORT_LABEL[k]}
-              </option>
-            ))}
-          </select>
-        )}
+          {pl && (
+            <button
+              onClick={() => {
+                if (confirm(`Delete playlist "${pl.name}"?`)) p.deletePlaylist(pl.id);
+              }}
+              className={`${round} hover:!text-red-400`}
+              title="Delete playlist"
+            >
+              <IoTrashOutline className="w-4 h-4" />
+            </button>
+          )}
+          {lib.view === 'queue' && p.queue.length > 0 && (
+            <button onClick={p.clearQueue} className={`px-3 py-1.5 text-sm font-semibold ${MUTED} hover:text-white`}>
+              Clear queue
+            </button>
+          )}
+          {lib.view === 'playlists' && (
+            <button
+              onClick={onCreate}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white text-black text-sm font-bold hover:scale-105 transition"
+            >
+              <IoAdd className="w-4 h-4" /> New playlist
+            </button>
+          )}
+          {lib.view !== 'playlists' && lib.items.length > 0 && (
+            <>
+              {lib.view !== 'queue' && (
+                <button onClick={shuffleAll} className={round} title="Shuffle play">
+                  <IoShuffle className="w-5 h-5" />
+                </button>
+              )}
+              <button
+                onClick={playAll}
+                className="ml-1 w-10 h-10 rounded-full bg-primary text-black flex items-center justify-center hover:scale-105 active:scale-95 transition"
+                aria-label="Play"
+              >
+                <IoPlaySharp className="w-5 h-5 ml-0.5" />
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
+      {lib.isSearchable && (
+        <div className="relative">
+          <IoSearch className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${MUTED}`} />
+          <input
+            value={lib.query}
+            onChange={(e) => lib.setQuery(e.target.value)}
+            placeholder={pl ? 'Search in playlist' : 'Song, artist or mapper'}
+            className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-white/[0.06] border border-white/10 text-sm outline-none focus:border-primary/60 placeholder-[#8a8a8a]"
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-const TABLE_COLS = 'grid grid-cols-[40px_minmax(0,5fr)_minmax(0,2fr)_48px_104px_44px] gap-4 items-center';
+const TABLE_COLS =
+  'grid grid-cols-[32px_minmax(0,1fr)_44px_96px_44px] xl:grid-cols-[32px_minmax(0,3fr)_minmax(0,1.2fr)_44px_96px_44px] gap-4 items-center';
 
 function TrackRow({
   song,
@@ -403,16 +291,16 @@ function TrackRow({
   return (
     <div
       onClick={() => onPlay(index)}
-      className={`${TABLE_COLS} mx-4 px-4 h-14 rounded-md cursor-pointer group transition ${
-        active ? 'bg-white/[0.07]' : 'hover:bg-white/10'
+      className={`${TABLE_COLS} mx-3 px-3 h-14 rounded-md cursor-pointer group transition ${
+        active ? 'bg-primary/10' : 'hover:bg-white/[0.07]'
       }`}
     >
-      <div className={`text-sm tabular-nums text-right ${active ? 'text-primary' : MUTED}`}>
+      <div className={`text-xs tabular-nums text-right ${active ? 'text-primary' : MUTED}`}>
         {active ? (
           <EqBars playing={p.isPlaying} />
         ) : (
           <>
-            <span className="group-hover:hidden">{index + 1}</span>
+            <span className="group-hover:hidden">{String(index + 1).padStart(2, '0')}</span>
             <IoPlaySharp className="w-4 h-4 hidden group-hover:inline text-white" />
           </>
         )}
@@ -428,11 +316,11 @@ function TrackRow({
           className="w-10 h-10 rounded object-cover flex-shrink-0 bg-[#282828]"
         />
         <div className="min-w-0">
-          <div className={`truncate ${active ? 'text-primary' : 'text-white'}`}>{song.title}</div>
+          <div className={`truncate font-semibold ${active ? 'text-primary' : 'text-white'}`}>{song.title}</div>
           <div className={`text-sm truncate ${MUTED}`}>{song.artist}</div>
         </div>
       </div>
-      <div className={`text-sm truncate ${MUTED}`}>{song.creator}</div>
+      <div className={`hidden xl:block text-sm truncate ${MUTED}`}>{song.creator}</div>
       <div className={`text-sm tabular-nums ${MUTED}`}>{song.bpm > 0 ? song.bpm : '—'}</div>
       <div className="flex items-center justify-end gap-0.5">
         <button
@@ -479,19 +367,32 @@ function TrackRow({
   );
 }
 
-function PlaylistGrid({ lib }: { lib: Lib }): JSX.Element {
+function PlaylistGrid({ lib, creating, onDoneCreating }: { lib: Lib; creating: boolean; onDoneCreating: () => void }): JSX.Element {
   const p = usePlayer();
   return (
-    <div className="flex-1 overflow-y-auto px-6 pb-6">
-      {p.playlists.length === 0 ? (
-        <div className={`py-16 text-center ${MUTED}`}>No playlists yet — hit + in the sidebar.</div>
+    <div className="flex-1 overflow-y-auto px-4 pb-6">
+      {creating && (
+        <div className="px-2 pb-3">
+          <NameInput
+            placeholder="My playlist #1"
+            onSubmit={(name) => {
+              onDoneCreating();
+              lib.setView(playlistView(p.createPlaylist(name)));
+            }}
+            onCancel={onDoneCreating}
+            className="w-full px-3 py-2.5 rounded-lg bg-white/[0.06] border border-white/10 text-sm outline-none focus:border-primary/60 placeholder-[#7a7a7a]"
+          />
+        </div>
+      )}
+      {p.playlists.length === 0 && !creating ? (
+        <div className={`py-16 text-center ${MUTED}`}>No playlists yet. Hit “New playlist” to make one.</div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2">
           {p.playlists.map((pl) => (
             <div
               key={pl.id}
               onClick={() => lib.setView(playlistView(pl.id))}
-              className="relative p-3 rounded-md hover:bg-[#1f1f1f] cursor-pointer group transition"
+              className="relative p-3 rounded-md hover:bg-white/[0.06] cursor-pointer group transition"
             >
               <div className="relative">
                 <Mosaic playlist={pl} className="w-full aspect-square rounded-md shadow-[0_8px_24px_rgba(0,0,0,.5)]" />
@@ -500,7 +401,7 @@ function PlaylistGrid({ lib }: { lib: Lib }): JSX.Element {
                     e.stopPropagation();
                     p.playPlaylist(pl.id);
                   }}
-                  className="absolute right-2 bottom-2 w-12 h-12 rounded-full bg-primary text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition"
+                  className="absolute right-2 bottom-2 w-11 h-11 rounded-full bg-primary text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition"
                   aria-label={`Play ${pl.name}`}
                 >
                   <IoPlaySharp className="w-5 h-5 ml-0.5" />
@@ -516,250 +417,92 @@ function PlaylistGrid({ lib }: { lib: Lib }): JSX.Element {
   );
 }
 
-function MainView({ lib }: { lib: Lib }): JSX.Element {
+function TrackList({ lib }: { lib: Lib }): JSX.Element {
   const p = usePlayer();
   const pl = lib.playlist;
 
   return (
-    <main className="flex-1 min-w-0 rounded-lg bg-[#121212] overflow-hidden flex flex-col relative">
-      <div
-        className="absolute inset-x-0 top-0 h-[340px] pointer-events-none transition-colors duration-700"
-        style={{ background: 'linear-gradient(to bottom, hsl(var(--primary) / 0.38), transparent)' }}
-      />
-      <Hero lib={lib} />
-      <ActionBar lib={lib} />
-
-      {lib.view === 'playlists' ? (
-        <PlaylistGrid lib={lib} />
+    <>
+      <div className={`${TABLE_COLS} mx-3 px-3 h-8 border-b border-white/10 text-[11px] uppercase tracking-wider flex-shrink-0 ${MUTED}`}>
+        <span className="text-right">#</span>
+        <span>Title</span>
+        <span className="hidden xl:block">Mapper</span>
+        <span>BPM</span>
+        <span />
+        <IoTimeOutline className="w-4 h-4 justify-self-end" title="Duration" />
+      </div>
+      {lib.items.length === 0 ? (
+        <div className={`flex-1 flex items-center justify-center text-center px-6 ${MUTED}`}>
+          {lib.view === 'queue'
+            ? 'Your queue is empty.'
+            : pl
+              ? 'Nothing here yet. Hover a track and hit ⊕ to add it.'
+              : p.isScanning
+                ? 'Scanning your osu! Songs folder…'
+                : lib.view === 'all' && !p.songsDir
+                  ? 'osu! Songs folder not found. Set it in Settings (gear icon).'
+                  : 'Nothing here.'}
+        </div>
       ) : (
-        <>
-          <div className={`${TABLE_COLS} relative mx-4 px-4 h-9 border-b border-white/10 text-xs uppercase tracking-wider ${MUTED}`}>
-            <span className="text-right">#</span>
-            <span>Title</span>
-            <span>Mapper</span>
-            <span>BPM</span>
-            <span />
-            <IoTimeOutline className="w-4 h-4 justify-self-end" title="Duration" />
-          </div>
-          {lib.items.length === 0 ? (
-            <div className={`flex-1 flex items-center justify-center ${MUTED}`}>
-              {lib.view === 'queue'
-                ? 'Your queue is empty.'
+        <VirtualList
+          items={lib.items}
+          estimateSize={56}
+          getKey={(s, i) => (lib.view === 'queue' ? `${s.id}-${i}` : s.id)}
+          resetKey={lib.view}
+          paddingStart={6}
+          paddingEnd={16}
+          className="flex-1 overflow-y-auto"
+          renderItem={(song, i) => (
+            <TrackRow
+              song={song}
+              index={i}
+              active={song.id === p.currentSong?.id}
+              onPlay={lib.playAt}
+              {...(lib.view === 'queue'
+                ? { onRemove: () => p.removeFromQueue(i) }
                 : pl
-                  ? 'Let’s find something for your playlist — hover a track and hit ⊕.'
-                  : p.isScanning
-                    ? 'Scanning your osu! Songs folder…'
-                    : lib.view === 'all' && !p.songsDir
-                      ? 'osu! Songs folder not found — set it in Settings (gear icon).'
-                      : 'Nothing here.'}
-            </div>
-          ) : (
-            <VirtualList
-              items={lib.items}
-              estimateSize={56}
-              getKey={(s, i) => (lib.view === 'queue' ? `${s.id}-${i}` : s.id)}
-              resetKey={lib.view}
-              paddingStart={8}
-              paddingEnd={16}
-              className="relative flex-1 overflow-y-auto"
-              renderItem={(song, i) => (
-                <TrackRow
-                  song={song}
-                  index={i}
-                  active={song.id === p.currentSong?.id}
-                  onPlay={lib.playAt}
-                  {...(lib.view === 'queue'
-                    ? { onRemove: () => p.removeFromQueue(i) }
-                    : pl
-                      ? { onRemove: () => p.removeFromPlaylist(pl.id, song.id) }
-                      : {})}
-                />
-              )}
+                  ? { onRemove: () => p.removeFromPlaylist(pl.id, song.id) }
+                  : {})}
             />
           )}
-        </>
+        />
+      )}
+    </>
+  );
+}
+
+function Browser({ lib }: { lib: Lib }): JSX.Element {
+  const [creating, setCreating] = useState(false);
+
+  return (
+    <main className="flex-1 min-w-0 rounded-lg bg-[#121212] overflow-hidden flex flex-col">
+      <Tabs lib={lib} />
+      <Header
+        lib={lib}
+        onCreate={() => {
+          lib.setView('playlists');
+          setCreating(true);
+        }}
+      />
+      {lib.view === 'playlists' ? (
+        <PlaylistGrid lib={lib} creating={creating} onDoneCreating={() => setCreating(false)} />
+      ) : (
+        <TrackList lib={lib} />
       )}
     </main>
   );
 }
 
-function SeekRow(): JSX.Element {
-  const { seek, rate } = usePlayer();
-  const { currentTime, duration } = usePlaybackTime();
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-  return (
-    <div className={`w-full flex items-center gap-2 text-xs tabular-nums ${MUTED}`}>
-      <span className="w-10 text-right">{formatTime(currentTime / rate)}</span>
-      <div className="relative flex-1 h-4 flex items-center group">
-        <div className="h-1 w-full rounded-full bg-white/20 overflow-hidden">
-          <div className="h-full bg-white group-hover:bg-primary" style={{ width: `${progress}%` }} />
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={duration || 0}
-          step={0.1}
-          value={currentTime}
-          onChange={(e) => seek(parseFloat(e.target.value))}
-          className="radio-range absolute inset-0 opacity-0 group-hover:opacity-100"
-          aria-label="Seek"
-        />
-      </div>
-      <span className="w-10">{formatTime(duration / rate)}</span>
-    </div>
-  );
-}
-
-function PlayerBar({
-  lib,
-  panelOpen,
-  onTogglePanel,
-}: {
-  lib: Lib;
-  panelOpen: boolean;
-  onTogglePanel: () => void;
-}): JSX.Element {
-  const p = usePlayer();
-  const song = p.currentSong;
-  const liked = song ? p.isLiked(song.id) : false;
-  const ctrl = `p-2 ${MUTED} hover:text-white transition`;
-  const goQueue = (): void => lib.setView(lib.view === 'queue' ? 'all' : 'queue');
-
-  return (
-    <footer className="h-[76px] flex-shrink-0 flex items-center px-2 gap-4">
-      <div className="w-[30%] min-w-0 flex items-center gap-3">
-        {song && (
-          <>
-            <img
-              src={coverUrl(song.beatmapSetID, 'list')}
-              alt=""
-              onError={(e) => {
-                e.currentTarget.src = FALLBACK_COVER;
-              }}
-              className="w-14 h-14 rounded object-cover flex-shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="text-sm truncate">{song.title}</div>
-              <div className={`text-xs truncate ${MUTED}`}>{song.artist}</div>
-            </div>
-            <button
-              onClick={() => p.toggleLike(song.id)}
-              className={`${ctrl} ${liked ? '!text-primary' : ''}`}
-              aria-label={liked ? 'Unlike' : 'Like'}
-            >
-              {liked ? <IoHeart className="w-4 h-4" /> : <IoHeartOutline className="w-4 h-4" />}
-            </button>
-            <PlaylistMenuButton songId={song.id} className={ctrl}>
-              <IoAddCircleOutline className="w-[18px] h-[18px]" />
-            </PlaylistMenuButton>
-          </>
-        )}
-      </div>
-
-      <div className="flex-1 max-w-[680px] flex flex-col items-center gap-1">
-        <div className="flex items-center gap-4">
-          <button onClick={p.shuffle} className={ctrl} aria-label="Shuffle">
-            <IoShuffle className="w-[18px] h-[18px]" />
-          </button>
-          <button onClick={p.previous} className={ctrl} aria-label="Previous">
-            <IoPlaySkipBackSharp className="w-5 h-5" />
-          </button>
-          <button
-            onClick={p.togglePlay}
-            className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition"
-            aria-label={p.isPlaying ? 'Pause' : 'Play'}
-          >
-            {p.isPlaying ? <IoPauseSharp className="w-[18px] h-[18px]" /> : <IoPlaySharp className="w-[18px] h-[18px] ml-0.5" />}
-          </button>
-          <button onClick={p.next} className={ctrl} aria-label="Next">
-            <IoPlaySkipForwardSharp className="w-5 h-5" />
-          </button>
-          <button
-            onClick={p.cycleRepeat}
-            className={`${ctrl} relative ${p.repeat !== 'off' ? '!text-primary' : ''}`}
-            aria-label={`Repeat: ${p.repeat}`}
-            title={`Repeat: ${p.repeat}`}
-          >
-            <IoRepeat className="w-[18px] h-[18px]" />
-            {p.repeat === 'one' && <span className="absolute top-0.5 right-0.5 text-[8px] font-bold">1</span>}
-          </button>
-        </div>
-        <SeekRow />
-      </div>
-
-      <div className="w-[30%] flex items-center justify-end gap-3 pr-2">
-        <div className="flex items-center gap-1">
-          {MODS.map((m) => (
-            <button
-              key={m}
-              onClick={() => p.setMod(p.mod === m ? 'none' : m)}
-              className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                p.mod === m ? 'bg-primary border-primary text-black' : `border-white/20 ${MUTED} hover:text-white`
-              }`}
-              title={`${MOD_LABEL[m]} · ${MOD_RATE[m]}x`}
-            >
-              {MOD_SHORT[m]}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={onTogglePanel}
-          className={`${ctrl} hidden lg:block ${panelOpen ? '!text-primary' : ''}`}
-          title={panelOpen ? 'Hide now playing view' : 'Show now playing view'}
-        >
-          <LuPanelRight className="w-[18px] h-[18px]" />
-        </button>
-        <button onClick={goQueue} className={`${ctrl} ${lib.view === 'queue' ? '!text-primary' : ''}`} title="Queue">
-          <IoList className="w-[18px] h-[18px]" />
-        </button>
-        <button onClick={p.toggleMute} className={ctrl} aria-label={p.muted ? 'Unmute' : 'Mute'}>
-          {p.muted || p.volume === 0 ? <IoVolumeMute className="w-[18px] h-[18px]" /> : <IoVolumeHigh className="w-[18px] h-[18px]" />}
-        </button>
-        <div className="relative w-28 h-4 flex items-center group">
-          <div className="h-1 w-full rounded-full bg-white/20 overflow-hidden">
-            <div className="h-full bg-white group-hover:bg-primary" style={{ width: `${p.muted ? 0 : p.volume * 100}%` }} />
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={p.muted ? 0 : p.volume}
-            onChange={(e) => p.setVolume(parseFloat(e.target.value))}
-            className="radio-range absolute inset-0 opacity-0 group-hover:opacity-100"
-            aria-label="Volume"
-          />
-        </div>
-      </div>
-    </footer>
-  );
-}
-
-const PANEL_KEY = 'osu-radio-now-playing';
-
 export default function Home(): JSX.Element {
   const lib = useLibraryView();
-  const [panelOpen, setPanelOpen] = useState(true);
-
-  useEffect(() => {
-    if (localStorage.getItem(PANEL_KEY) === '0') setPanelOpen(false);
-  }, []);
-
-  const togglePanel = useCallback((): void => {
-    setPanelOpen((open) => {
-      localStorage.setItem(PANEL_KEY, open ? '0' : '1');
-      return !open;
-    });
-  }, []);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   return (
-    <div className="h-screen flex flex-col bg-black text-white p-2 gap-2 overflow-hidden">
-      <div className="flex-1 flex gap-2 min-h-0">
-        <Sidebar lib={lib} />
-        <MainView lib={lib} />
-        {panelOpen && <NowPlayingPanel onClose={togglePanel} onOpenQueue={() => lib.setView('queue')} />}
-      </div>
-      <PlayerBar lib={lib} panelOpen={panelOpen} onTogglePanel={togglePanel} />
+    <div className="h-screen flex bg-black text-white p-2 gap-2 overflow-hidden">
+      <Stage onOpenSettings={() => setSettingsOpen(true)} onOpenQueue={() => lib.setView('queue')} />
+      <Browser lib={lib} />
+      {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </div>
   );
 }

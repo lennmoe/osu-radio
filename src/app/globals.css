@@ -79,6 +79,15 @@
     border-radius: 9999px;
     background: #fff;
   }
+
+  .cover-fit {
+    container-type: size;
+  }
+
+  .cover-fit > * {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+  }
 }
 
 @keyframes eq-bar {
