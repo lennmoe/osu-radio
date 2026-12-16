@@ -67,6 +67,8 @@ export interface Settings {
   discord: boolean;
   fade: boolean;
   accent: string;
+  transparency: boolean;
+  backdrop: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -74,6 +76,8 @@ export const DEFAULT_SETTINGS: Settings = {
   discord: true,
   fade: true,
   accent: 'auto',
+  transparency: true,
+  backdrop: true,
 };
 
 export const ACCENTS: { name: string; value: string }[] = [

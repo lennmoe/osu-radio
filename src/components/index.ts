@@ -6,3 +6,5 @@ export { SettingsDialog } from './SettingsDialog';
 export { Stage } from './Stage';
 export { OwcView } from './OwcView';
 export { StoryboardCanvas } from './StoryboardCanvas';
+export { MapImage } from './MapImage';
+export { Backdrop } from './Backdrop';

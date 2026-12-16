@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useCallback, useState } from 'react';
+import { CSSProperties, ReactNode, useCallback, useEffect, useState } from 'react';
 import {
   IoPlaySharp,
   IoShuffle,
@@ -30,6 +30,8 @@ import { PlaylistMenuButton } from '@/components/PlaylistMenuButton';
 import { SettingsDialog } from '@/components/SettingsDialog';
 import { Stage } from '@/components/Stage';
 import { OwcView } from '@/components/OwcView';
+import { Backdrop } from '@/components/Backdrop';
+import { useStoryboard } from '@/components/StoryboardCanvas';
 import { LibraryView, playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
 import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
@@ -118,7 +120,7 @@ function Rail({ lib, onOpenSettings }: { lib: Lib; onOpenSettings: () => void })
   const is = (v: LibraryView): boolean => lib.view === v;
   const icon = 'w-5 h-5';
   return (
-    <nav className="w-[72px] flex-shrink-0 rounded-lg bg-[#101014] flex flex-col items-center py-4 gap-1.5">
+    <nav className="w-[72px] flex-shrink-0 rounded-lg panel flex flex-col items-center py-4 gap-1.5">
       <div
         className="mb-3 w-10 h-10 rounded-xl bg-primary text-black flex items-center justify-center shadow-[0_6px_20px_hsl(var(--primary)/0.35)]"
         title="osu!radio"
@@ -495,7 +497,7 @@ function TrackList({ lib }: { lib: Lib }): JSX.Element {
 
 function Browser({ lib }: { lib: Lib }): JSX.Element {
   return (
-    <main className="flex-1 min-w-0 rounded-lg bg-[#101014] overflow-hidden flex flex-col">
+    <main className="flex-1 min-w-0 rounded-lg panel overflow-hidden flex flex-col">
       {lib.view.startsWith('owc') ? (
         <OwcView view={lib.view} setView={lib.setView} />
       ) : (
@@ -526,15 +528,44 @@ function BrowserBody({ lib }: { lib: Lib }): JSX.Element {
   );
 }
 
+const STORYBOARD_KEY = 'osu-radio-storyboard';
+
 export default function Home(): JSX.Element {
+  const p = usePlayer();
   const lib = useLibraryView();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const storyboard = useStoryboard(p.currentSong, p.settings.osuPath);
+  const [storyboardOn, setStoryboardOn] = useState(true);
+
+  useEffect(() => {
+    setStoryboardOn(localStorage.getItem(STORYBOARD_KEY) !== '0');
+  }, []);
+
+  const toggleStoryboard = useCallback((): void => {
+    setStoryboardOn((on) => {
+      localStorage.setItem(STORYBOARD_KEY, on ? '0' : '1');
+      return !on;
+    });
+  }, []);
+
+  const { transparency, backdrop } = p.settings;
+  const glassy = transparency || backdrop;
+  const shellStyle = { '--panel-alpha': glassy ? 0.62 : 1, '--panel-blur': glassy ? '28px' : '0px' } as CSSProperties;
 
   return (
-    <div className="h-screen flex bg-black text-white p-2 gap-2 overflow-hidden">
+    <div
+      className={`relative isolate h-screen flex text-white p-2 gap-2 overflow-hidden ${transparency ? 'bg-black/25' : 'bg-black'}`}
+      style={shellStyle}
+    >
+      {backdrop && <Backdrop storyboard={storyboardOn ? storyboard : null} />}
       <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
-      <Stage onOpenQueue={() => lib.setView('queue')} />
+      <Stage
+        onOpenQueue={() => lib.setView('queue')}
+        hasStoryboard={backdrop && storyboard !== null}
+        storyboardOn={storyboardOn}
+        onToggleStoryboard={toggleStoryboard}
+      />
       <Browser lib={lib} />
       {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </div>

@@ -137,6 +137,18 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
             </div>
           </div>
 
+          <Row title="Transparent window" description="See your desktop blurred behind the app">
+            <Toggle
+              checked={p.settings.transparency}
+              onChange={(transparency) => p.updateSettings({ transparency })}
+              label="Transparent window"
+            />
+          </Row>
+
+          <Row title="Background visuals" description="Play the map's storyboard, or its blurred cover, behind the app">
+            <Toggle checked={p.settings.backdrop} onChange={(backdrop) => p.updateSettings({ backdrop })} label="Background visuals" />
+          </Row>
+
           <Row title="Fade between tracks" description="Smoothly fade out and in when the track changes">
             <Toggle checked={p.settings.fade} onChange={(fade) => p.updateSettings({ fade })} label="Fade between tracks" />
           </Row>

@@ -483,6 +483,12 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   const accent = settings?.accent ?? 'auto';
   useAccentColor(currentSong ? coverUrl(currentSong.beatmapSetID, 'list@2x') : '', accent === 'auto' ? null : accent);
 
+  const transparency = settings?.transparency;
+  useEffect(() => {
+    if (transparency === undefined) return;
+    invoke('set_transparency', { enabled: transparency }).catch(console.error);
+  }, [transparency]);
+
   useEffect(() => {
     if (discordEnabled === undefined) return;
     invoke('discord_set_enabled', { enabled: discordEnabled }).catch(console.error);

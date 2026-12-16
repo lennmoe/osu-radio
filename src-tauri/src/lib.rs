@@ -71,6 +71,26 @@ async fn read_storyboard(folder: String, osu_path: Option<String>) -> Result<sto
         .map_err(|e| e.to_string())
 }
 
+#[cfg(windows)]
+fn window_effect() -> tauri::window::Effect {
+    if windows_version::OsVersion::current().build >= 22000 {
+        tauri::window::Effect::Acrylic
+    } else {
+        tauri::window::Effect::Blur
+    }
+}
+
+#[cfg(not(windows))]
+fn window_effect() -> tauri::window::Effect {
+    tauri::window::Effect::HudWindow
+}
+
+#[tauri::command]
+fn set_transparency(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
+    let effects = enabled.then(|| tauri::window::EffectsBuilder::new().effect(window_effect()).build());
+    window.set_effects(effects).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let discord = Arc::new(discord::Discord::default());
@@ -81,7 +101,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(discord)
-        .invoke_handler(tauri::generate_handler![scan_songs, discord_update, discord_set_enabled, owc_download, read_storyboard])
+        .invoke_handler(tauri::generate_handler![scan_songs, discord_update, discord_set_enabled, owc_download, read_storyboard, set_transparency])
         .run(tauri::generate_context!())
         .expect("error while running osu!radio");
 }

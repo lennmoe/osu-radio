@@ -42,10 +42,11 @@ interface StoryboardCanvasProps {
   storyboard: Storyboard;
   folder: string;
   getTime: () => number;
+  fit?: 'contain' | 'cover';
   className?: string;
 }
 
-export function StoryboardCanvas({ storyboard, folder, getTime, className }: StoryboardCanvasProps): JSX.Element {
+export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain', className }: StoryboardCanvasProps): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -105,9 +106,9 @@ export function StoryboardCanvas({ storyboard, folder, getTime, className }: Sto
       const t = getTime();
       const w = canvas.width;
       const h = canvas.height;
-      const scale = Math.min(w / WIDTH, h / HEIGHT);
+      const scale = fit === 'cover' ? Math.max(w / WIDTH, h / HEIGHT) : Math.min(w / WIDTH, h / HEIGHT);
       const ox = (w - WIDTH * scale) / 2;
-      const oy = (h - HEIGHT * scale) * 0.3;
+      const oy = (h - HEIGHT * scale) * (fit === 'cover' ? 0.5 : 0.3);
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
@@ -161,7 +162,7 @@ export function StoryboardCanvas({ storyboard, folder, getTime, className }: Sto
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [storyboard, folder, getTime]);
+  }, [storyboard, folder, getTime, fit]);
 
   return <canvas ref={canvasRef} className={className} />;
 }

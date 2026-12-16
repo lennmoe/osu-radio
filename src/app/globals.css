@@ -25,8 +25,13 @@
     border-color: hsl(var(--border) / 0.08);
   }
 
+  html,
   body {
-    @apply bg-background text-foreground overflow-hidden;
+    background: transparent;
+  }
+
+  body {
+    @apply text-foreground overflow-hidden;
   }
 
   ::-webkit-scrollbar {
@@ -78,6 +83,11 @@
     border: none;
     border-radius: 9999px;
     background: #fff;
+  }
+
+  .panel {
+    background-color: rgb(16 16 20 / var(--panel-alpha, 1));
+    backdrop-filter: blur(var(--panel-blur, 0px));
   }
 
   .cover-fit {

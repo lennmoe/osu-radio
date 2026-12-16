@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener';
 import {
   IoAddCircleOutline,
@@ -18,27 +17,14 @@ import {
   IoVolumeHigh,
   IoVolumeMute,
 } from 'react-icons/io5';
-import { MOD_LABEL, MOD_RATE, MOD_SHORT, PlaybackMod, Song } from '@/types';
-import { coverUrl, CoverKind, FALLBACK_COVER, formatTime } from '@/lib/songs';
+import { MOD_LABEL, MOD_RATE, MOD_SHORT, PlaybackMod } from '@/types';
+import { coverUrl, FALLBACK_COVER, formatTime } from '@/lib/songs';
 import { usePlaybackTime, usePlayer } from './PlayerProvider';
 import { PlaylistMenuButton } from './PlaylistMenuButton';
-import { StoryboardCanvas, useStoryboard } from './StoryboardCanvas';
+import { MapImage } from './MapImage';
 
 const MUTED = 'text-[#a7a7a7]';
-const STORYBOARD_KEY = 'osu-radio-storyboard';
 const MOD_CHOICES: PlaybackMod[] = ['ht', 'none', 'dt', 'nc'];
-
-function MapImage({ song, kinds, className }: { song: Song; kinds: CoverKind[]; className: string }): JSX.Element {
-  const [i, setI] = useState(0);
-  return (
-    <img
-      src={i < kinds.length ? coverUrl(song.beatmapSetID, kinds[i]) : FALLBACK_COVER}
-      alt=""
-      onError={() => setI((n) => (n <= kinds.length ? n + 1 : n))}
-      className={className}
-    />
-  );
-}
 
 function SeekRow(): JSX.Element {
   const { seek, rate } = usePlayer();
@@ -96,60 +82,43 @@ function VolumeControl(): JSX.Element {
 
 interface StageProps {
   onOpenQueue: () => void;
+  hasStoryboard: boolean;
+  storyboardOn: boolean;
+  onToggleStoryboard: () => void;
 }
 
-export function Stage({ onOpenQueue }: StageProps): JSX.Element {
+export function Stage({ onOpenQueue, hasStoryboard, storyboardOn, onToggleStoryboard }: StageProps): JSX.Element {
   const p = usePlayer();
   const song = p.currentSong;
   const liked = song ? p.isLiked(song.id) : false;
   const next = p.upNext;
-  const storyboard = useStoryboard(song, p.settings.osuPath);
-  const [storyboardOn, setStoryboardOn] = useState(true);
-
-  useEffect(() => {
-    setStoryboardOn(localStorage.getItem(STORYBOARD_KEY) !== '0');
-  }, []);
-
-  const toggleStoryboard = (): void => {
-    setStoryboardOn((on) => {
-      localStorage.setItem(STORYBOARD_KEY, on ? '0' : '1');
-      return !on;
-    });
-  };
-
   const glass = 'p-2 rounded-lg bg-black/40 backdrop-blur-md text-white/80 hover:text-white hover:bg-black/60 transition';
   const ctrl = `p-2 rounded-lg ${MUTED} hover:text-white hover:bg-white/10 transition`;
 
   return (
-    <section className="relative w-[38%] min-w-[360px] max-w-[580px] flex-shrink-0 rounded-lg bg-[#101014] overflow-hidden flex flex-col">
+    <section className="relative w-[38%] min-w-[360px] max-w-[580px] flex-shrink-0 rounded-lg panel overflow-hidden flex flex-col">
       <div className="relative flex-1 min-h-[220px]">
-        {song && storyboard && storyboardOn ? (
-          <StoryboardCanvas
-            storyboard={storyboard}
-            folder={song.folderPath}
-            getTime={p.getAudioTime}
-            className="absolute inset-0 w-full h-full"
-          />
-        ) : song ? (
-          <MapImage
-            key={`poster-${song.id}`}
-            song={song}
-            kinds={['raw', 'cover@2x', 'list@2x']}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
+        {song ? (
+          <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_50%,transparent)]">
+            <MapImage
+              key={`poster-${song.id}`}
+              song={song}
+              kinds={['raw', 'cover@2x', 'list@2x']}
+              className="w-full h-full object-cover"
+            />
+          </div>
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.25),transparent_60%)]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-[#101014]" />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#101014] via-[#101014]/70 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/40 to-transparent" />
 
         {song && (
           <div className="absolute top-3 right-3 flex items-center gap-1.5">
-            {storyboard && (
+            {hasStoryboard && (
               <button
-                onClick={toggleStoryboard}
+                onClick={onToggleStoryboard}
                 className={`${glass} ${storyboardOn ? '!text-primary' : ''}`}
-                title={storyboardOn ? 'Show cover' : 'Show storyboard'}
+                title={storyboardOn ? 'Hide storyboard' : 'Show storyboard in the background'}
               >
                 <IoFilmOutline className="w-[18px] h-[18px]" />
               </button>
@@ -179,7 +148,7 @@ export function Stage({ onOpenQueue }: StageProps): JSX.Element {
           </div>
         )}
 
-        <div className="absolute inset-x-0 bottom-0 px-7 pb-1">
+        <div className="absolute inset-x-0 bottom-0 px-7 pb-1 [text-shadow:0_2px_12px_rgb(0_0_0/0.6)]">
           {song && (
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
               {song.remote && <span className="px-1.5 py-0.5 rounded bg-primary/20">Preview</span>}
