@@ -6,9 +6,11 @@ plays the music, with playlists, a queue and Discord Rich Presence.
 ## Features
 
 - Library with search and sorting, plus playlists, likes and a play queue
-- Shuffle, repeat, and a `DT` button that plays at 1.5x
+- **osu! World Cup** mappools from every edition: maps you don't have play as
+  previews, and 2023–2026 maps download straight into your Songs folder
+- Mods: `HT` (0.75x), `DT` (1.5x) and `NC` (1.5x, pitched up)
 - Discord Rich Presence and media key support
-- Settings: osu! folder, Discord on/off, fade between tracks
+- Settings: osu! folder, accent color, Discord on/off, fade between tracks
 - Remembers your volume, playlists and preferences
 
 ## Install
@@ -39,3 +41,8 @@ bun run app:build   # build the installer
 ```
 
 Built with Tauri 2, Next.js, React and Tailwind CSS.
+
+## Credits
+
+OWC mappool data comes from the [osu! wiki](https://osu.ppy.sh/wiki/en/Tournaments/OWC)
+(CC BY-NC 4.0), compiled by [osu!wave](https://github.com/tohrumeow/osu-wave) (MIT).
