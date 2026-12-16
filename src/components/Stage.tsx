@@ -96,9 +96,9 @@ export function Stage({ onOpenQueue, hasStoryboard, storyboardOn, onToggleStoryb
   const ctrl = `p-2 rounded-lg ${MUTED} hover:text-white hover:bg-white/10 transition`;
 
   return (
-    <section className="relative w-[38%] min-w-[360px] max-w-[580px] flex-shrink-0 rounded-lg panel overflow-hidden flex flex-col">
+    <section className="relative w-[38%] min-w-[360px] max-w-[580px] flex-shrink-0 flex flex-col">
       <div className="relative flex-1 min-h-[220px]">
-        {song ? (
+        {song && !p.settings.backdrop ? (
           <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_50%,transparent)]">
             <MapImage
               key={`poster-${song.id}`}
@@ -107,10 +107,9 @@ export function Stage({ onOpenQueue, hasStoryboard, storyboardOn, onToggleStoryb
               className="w-full h-full object-cover"
             />
           </div>
-        ) : (
+        ) : !song ? (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.25),transparent_60%)]" />
-        )}
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/40 to-transparent" />
+        ) : null}
 
         {song && (
           <div className="absolute top-3 right-3 flex items-center gap-1.5">
@@ -163,7 +162,7 @@ export function Stage({ onOpenQueue, hasStoryboard, storyboardOn, onToggleStoryb
         </div>
       </div>
 
-      <div className="relative px-7 pt-4 pb-6 space-y-5 flex-shrink-0">
+      <div className="relative px-7 pt-10 pb-6 space-y-5 flex-shrink-0 rounded-lg panel panel-fade-top">
         <SeekRow />
 
         <div className="flex items-center gap-2">

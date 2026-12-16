@@ -31,6 +31,7 @@ import { SettingsDialog } from '@/components/SettingsDialog';
 import { Stage } from '@/components/Stage';
 import { OwcView } from '@/components/OwcView';
 import { Backdrop } from '@/components/Backdrop';
+import { TitleBar } from '@/components/TitleBar';
 import { useStoryboard } from '@/components/StoryboardCanvas';
 import { LibraryView, playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
@@ -51,13 +52,24 @@ function Mosaic({ playlist, className }: { playlist: Playlist; className: string
     return (
       <div className={`${className} grid grid-cols-2 overflow-hidden`}>
         {sets.map((id, i) => (
-          <img key={i} src={coverUrl(id, 'list')} alt="" loading="lazy" className="w-full h-full object-cover" />
+          <img
+            key={i}
+            src={coverUrl(id, 'list')}
+            alt=""
+            loading="lazy"
+            className="w-full h-full object-cover"
+          />
         ))}
       </div>
     );
   }
   return sets[0] ? (
-    <img src={coverUrl(sets[0], 'list@2x')} alt="" loading="lazy" className={`${className} object-cover`} />
+    <img
+      src={coverUrl(sets[0], 'list@2x')}
+      alt=""
+      loading="lazy"
+      className={`${className} object-cover`}
+    />
   ) : (
     <div className={`${className} bg-[#282828] flex items-center justify-center`}>
       <IoMusicalNotes className="w-1/3 h-1/3 text-[#7a7a7a]" />
@@ -127,7 +139,12 @@ function Rail({ lib, onOpenSettings }: { lib: Lib; onOpenSettings: () => void })
       >
         <IoRadio className="w-6 h-6" />
       </div>
-      <RailButton icon={<IoLibrary className={icon} />} label="Library" active={is('all')} onClick={() => lib.setView('all')} />
+      <RailButton
+        icon={<IoLibrary className={icon} />}
+        label="Library"
+        active={is('all')}
+        onClick={() => lib.setView('all')}
+      />
       <RailButton
         icon={<IoHeart className={icon} />}
         label="Liked"
@@ -155,7 +172,12 @@ function Rail({ lib, onOpenSettings }: { lib: Lib; onOpenSettings: () => void })
         onClick={() => lib.setView('owc')}
       />
       <div className="mt-auto">
-        <RailButton icon={<IoSettingsOutline className={icon} />} label="Settings" active={false} onClick={onOpenSettings} />
+        <RailButton
+          icon={<IoSettingsOutline className={icon} />}
+          label="Settings"
+          active={false}
+          onClick={onOpenSettings}
+        />
       </div>
     </nav>
   );
@@ -182,7 +204,13 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
   };
 
   let title: ReactNode =
-    lib.view === 'liked' ? 'Liked Songs' : lib.view === 'queue' ? 'Queue' : lib.view === 'playlists' ? 'Playlists' : 'Library';
+    lib.view === 'liked'
+      ? 'Liked Songs'
+      : lib.view === 'queue'
+        ? 'Queue'
+        : lib.view === 'playlists'
+          ? 'Playlists'
+          : 'Library';
   if (pl) {
     title = renaming ? (
       <NameInput
@@ -195,7 +223,11 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
         className="w-full bg-transparent outline-none border-b border-white/30"
       />
     ) : (
-      <button onClick={() => setRenaming(true)} className="text-left hover:underline decoration-2 truncate max-w-full" title="Rename">
+      <button
+        onClick={() => setRenaming(true)}
+        className="text-left hover:underline decoration-2 truncate max-w-full"
+        title="Rename"
+      >
         {pl.name}
       </button>
     );
@@ -206,13 +238,19 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
     <div className="px-6 pt-5 pb-3 space-y-4 flex-shrink-0">
       <div className="flex items-center gap-3">
         {pl && (
-          <button onClick={() => lib.setView('playlists')} className={round} title="Back to playlists">
+          <button
+            onClick={() => lib.setView('playlists')}
+            className={round}
+            title="Back to playlists"
+          >
             <IoChevronBack className="w-5 h-5" />
           </button>
         )}
         <h1 className="text-3xl font-black tracking-tight min-w-0 flex items-baseline gap-3">
           <span className="truncate">{title}</span>
-          <span className={`text-sm font-semibold tabular-nums ${MUTED}`}>{count.toLocaleString()}</span>
+          <span className={`text-sm font-semibold tabular-nums ${MUTED}`}>
+            {count.toLocaleString()}
+          </span>
         </h1>
 
         <div className="ml-auto flex items-center gap-1">
@@ -230,7 +268,12 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
             </select>
           )}
           {lib.view === 'all' && (
-            <button onClick={p.rescan} disabled={p.isScanning} className={round} title="Rescan library">
+            <button
+              onClick={p.rescan}
+              disabled={p.isScanning}
+              className={round}
+              title="Rescan library"
+            >
               <IoRefresh className={`w-4 h-4 ${p.isScanning ? 'animate-spin' : ''}`} />
             </button>
           )}
@@ -246,7 +289,10 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
             </button>
           )}
           {lib.view === 'queue' && p.queue.length > 0 && (
-            <button onClick={p.clearQueue} className={`px-3 py-1.5 text-sm font-semibold ${MUTED} hover:text-white`}>
+            <button
+              onClick={p.clearQueue}
+              className={`px-3 py-1.5 text-sm font-semibold ${MUTED} hover:text-white`}
+            >
               Clear queue
             </button>
           )}
@@ -340,7 +386,9 @@ function TrackRow({
           className="w-10 h-10 rounded object-cover flex-shrink-0 bg-[#282828]"
         />
         <div className="min-w-0">
-          <div className={`truncate font-semibold ${active ? 'text-primary' : 'text-white'}`}>{song.title}</div>
+          <div className={`truncate font-semibold ${active ? 'text-primary' : 'text-white'}`}>
+            {song.title}
+          </div>
           <div className={`text-sm truncate ${MUTED}`}>{song.artist}</div>
         </div>
       </div>
@@ -379,7 +427,10 @@ function TrackRow({
             <IoRemoveCircleOutline className="w-4 h-4" />
           </button>
         ) : (
-          <PlaylistMenuButton songId={song.id} className={`${btn} opacity-0 group-hover:opacity-100`}>
+          <PlaylistMenuButton
+            songId={song.id}
+            className={`${btn} opacity-0 group-hover:opacity-100`}
+          >
             <IoAddCircleOutline className="w-4 h-4" />
           </PlaylistMenuButton>
         )}
@@ -391,7 +442,15 @@ function TrackRow({
   );
 }
 
-function PlaylistGrid({ lib, creating, onDoneCreating }: { lib: Lib; creating: boolean; onDoneCreating: () => void }): JSX.Element {
+function PlaylistGrid({
+  lib,
+  creating,
+  onDoneCreating,
+}: {
+  lib: Lib;
+  creating: boolean;
+  onDoneCreating: () => void;
+}): JSX.Element {
   const p = usePlayer();
   return (
     <div className="flex-1 overflow-y-auto px-4 pb-6">
@@ -409,7 +468,9 @@ function PlaylistGrid({ lib, creating, onDoneCreating }: { lib: Lib; creating: b
         </div>
       )}
       {p.playlists.length === 0 && !creating ? (
-        <div className={`py-16 text-center ${MUTED}`}>No playlists yet. Hit “New playlist” to make one.</div>
+        <div className={`py-16 text-center ${MUTED}`}>
+          No playlists yet. Hit “New playlist” to make one.
+        </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2">
           {p.playlists.map((pl) => (
@@ -419,7 +480,10 @@ function PlaylistGrid({ lib, creating, onDoneCreating }: { lib: Lib; creating: b
               className="relative p-3 rounded-md hover:bg-white/[0.06] cursor-pointer group transition"
             >
               <div className="relative">
-                <Mosaic playlist={pl} className="w-full aspect-square rounded-md shadow-[0_8px_24px_rgba(0,0,0,.5)]" />
+                <Mosaic
+                  playlist={pl}
+                  className="w-full aspect-square rounded-md shadow-[0_8px_24px_rgba(0,0,0,.5)]"
+                />
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -447,7 +511,9 @@ function TrackList({ lib }: { lib: Lib }): JSX.Element {
 
   return (
     <>
-      <div className={`${TABLE_COLS} mx-3 px-3 h-8 border-b border-white/10 text-[11px] uppercase tracking-wider flex-shrink-0 ${MUTED}`}>
+      <div
+        className={`${TABLE_COLS} mx-3 px-3 h-8 border-b border-white/10 text-[11px] uppercase tracking-wider flex-shrink-0 ${MUTED}`}
+      >
         <span className="text-right">#</span>
         <span>Title</span>
         <span className="hidden xl:block">Mapper</span>
@@ -551,22 +617,29 @@ export default function Home(): JSX.Element {
 
   const { transparency, backdrop } = p.settings;
   const glassy = transparency || backdrop;
-  const shellStyle = { '--panel-alpha': glassy ? 0.62 : 1, '--panel-blur': glassy ? '28px' : '0px' } as CSSProperties;
+  const shellStyle = {
+    '--panel-alpha': glassy ? 0.58 : 1,
+    '--panel-blur': glassy ? '10px' : '0px',
+    '--feather': glassy ? '14px' : '0px',
+  } as CSSProperties;
 
   return (
     <div
-      className={`relative isolate h-screen flex text-white p-2 gap-2 overflow-hidden ${transparency ? 'bg-black/25' : 'bg-black'}`}
+      className={`relative isolate h-screen flex flex-col text-white overflow-hidden ${transparency ? 'bg-black/25' : 'bg-black'}`}
       style={shellStyle}
     >
       {backdrop && <Backdrop storyboard={storyboardOn ? storyboard : null} />}
-      <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
-      <Stage
-        onOpenQueue={() => lib.setView('queue')}
-        hasStoryboard={backdrop && storyboard !== null}
-        storyboardOn={storyboardOn}
-        onToggleStoryboard={toggleStoryboard}
-      />
-      <Browser lib={lib} />
+      <TitleBar />
+      <div className="flex-1 min-h-0 flex gap-2 px-2 pb-2">
+        <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
+        <Stage
+          onOpenQueue={() => lib.setView('queue')}
+          hasStoryboard={backdrop && storyboard !== null}
+          storyboardOn={storyboardOn}
+          onToggleStoryboard={toggleStoryboard}
+        />
+        <Browser lib={lib} />
+      </div>
       {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </div>
   );

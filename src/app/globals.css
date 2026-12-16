@@ -88,6 +88,16 @@
   .panel {
     background-color: rgb(16 16 20 / var(--panel-alpha, 1));
     backdrop-filter: blur(var(--panel-blur, 0px));
+    --fade-top: var(--feather, 0px);
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 var(--feather, 0px), #000 calc(100% - var(--feather, 0px)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--feather, 0px)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  .panel-fade-top {
+    --fade-top: 36px;
   }
 
   .cover-fit {

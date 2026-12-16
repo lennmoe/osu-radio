@@ -8,3 +8,4 @@ export { OwcView } from './OwcView';
 export { StoryboardCanvas } from './StoryboardCanvas';
 export { MapImage } from './MapImage';
 export { Backdrop } from './Backdrop';
+export { TitleBar } from './TitleBar';

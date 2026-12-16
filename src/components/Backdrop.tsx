@@ -25,10 +25,10 @@ export function Backdrop({ storyboard }: { storyboard: Storyboard | null }): JSX
           key={`backdrop-${song.id}`}
           song={song}
           kinds={['raw', 'cover@2x', 'list@2x']}
-          className="w-full h-full object-cover scale-110 blur-2xl opacity-60"
+          className="w-full h-full object-cover scale-105 blur-[3px] opacity-80"
         />
       )}
-      <div className="absolute inset-0 bg-black/35" />
+      <div className="absolute inset-0 bg-black/30" />
     </div>
   );
 }
