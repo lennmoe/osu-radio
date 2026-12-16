@@ -74,5 +74,18 @@ export function usePlaylists() {
     [update],
   );
 
-  return { playlists, createPlaylist, renamePlaylist, deletePlaylist, addToPlaylist, removeFromPlaylist };
+  const replaceSongId = useCallback(
+    (from: string, to: string): void => {
+      update((prev) =>
+        prev.map((p) =>
+          p.songIds.includes(from)
+            ? { ...p, songIds: Array.from(new Set(p.songIds.map((s) => (s === from ? to : s)))) }
+            : p,
+        ),
+      );
+    },
+    [update],
+  );
+
+  return { playlists, createPlaylist, renamePlaylist, deletePlaylist, addToPlaylist, removeFromPlaylist, replaceSongId };
 }

@@ -10,7 +10,7 @@ import { usePlaybackMod } from '@/hooks/usePlaybackMod';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useMediaSession } from '@/hooks/useMediaSession';
 import { useSettings } from '@/hooks/useSettings';
-import { buildCatalogue, OwcCatalogue, OwcData, remoteSongs } from '@/lib/owc';
+import { buildCatalogue, OwcCatalogue, OwcData, OwcRow, packUrl, remoteSongs } from '@/lib/owc';
 
 const REPEAT_KEY = 'osu-radio-repeat';
 const VOLUME_KEY = 'osu-radio-volume';
@@ -31,6 +31,8 @@ export interface PlayerApi {
   rescan: () => void;
 
   owc: OwcCatalogue | null;
+  downloads: Record<number, 'loading' | 'error'>;
+  downloadOwc: (entry: OwcRow) => void;
 
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -105,6 +107,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   const [songs, setSongs] = useState<Song[]>([]);
   const [songsDir, setSongsDir] = useState<string | null>(null);
   const [owcData, setOwcData] = useState<OwcData | null>(null);
+  const [downloads, setDownloads] = useState<Record<number, 'loading' | 'error'>>({});
   const [isScanning, setIsScanning] = useState(true);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [context, setContext] = useState<string[] | null>(null);
@@ -126,7 +129,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   const { settings, updateSettings } = useSettings();
   const osuPath = settings ? settings.osuPath : undefined;
   const discordEnabled = settings?.discord;
-  const { likedSongs, toggleLike, isLiked } = useLikes();
+  const { likedSongs, toggleLike, isLiked, replaceLikeId } = useLikes();
   const {
     playlists,
     createPlaylist,
@@ -134,6 +137,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     deletePlaylist,
     addToPlaylist,
     removeFromPlaylist,
+    replaceSongId,
   } = usePlaylists();
 
   const owc = useMemo(() => (owcData ? buildCatalogue(owcData, songs) : null), [owcData, songs]);
@@ -396,6 +400,39 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     [startTrack],
   );
 
+  const downloadOwc = useCallback(
+    (entry: OwcRow): void => {
+      const url = owc ? packUrl(owc.packs, entry) : undefined;
+      if (!url) return;
+      const setId = entry.setId;
+      const previewId = `owc:${setId}`;
+      setDownloads((d) => ({ ...d, [setId]: 'loading' }));
+      invoke<Song>('owc_download', { packUrl: url, setId, osuPath: osuPath ?? null })
+        .then((song) => {
+          setSongs((prev) => (prev.some((s) => s.id === song.id) ? prev : [...prev, song]));
+          replaceLikeId(previewId, song.id);
+          replaceSongId(previewId, song.id);
+          const swap = (ids: string[]): string[] => ids.map((id) => (id === previewId ? song.id : id));
+          setQueueIds(swap);
+          setContext((ctx) => (ctx ? swap(ctx) : ctx));
+          if (latest.current.currentSong?.id === previewId) {
+            if (latest.current.isPlaying) startTrack(song.id);
+            else setCurrentId(song.id);
+          }
+          setDownloads((d) => {
+            const next = { ...d };
+            delete next[setId];
+            return next;
+          });
+        })
+        .catch((error: unknown) => {
+          console.error('[App] download failed', error);
+          setDownloads((d) => ({ ...d, [setId]: 'error' }));
+        });
+    },
+    [owc, osuPath, replaceLikeId, replaceSongId, startTrack],
+  );
+
   const handleEnded = useCallback((): void => {
     const audio = audioRef.current;
     if (latest.current.repeat === 'one' && audio) {
@@ -518,6 +555,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       isScanning,
       rescan,
       owc,
+      downloads,
+      downloadOwc,
       settings: settings ?? DEFAULT_SETTINGS,
       updateSettings,
       currentSong,
@@ -564,6 +603,8 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       isScanning,
       rescan,
       owc,
+      downloads,
+      downloadOwc,
       settings,
       updateSettings,
       currentSong,

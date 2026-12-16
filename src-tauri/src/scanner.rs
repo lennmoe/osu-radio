@@ -113,7 +113,7 @@ fn has_ext(name: &str, exts: &[&str]) -> bool {
     exts.iter().any(|e| lower.ends_with(e))
 }
 
-fn read_folder(folder: &Path) -> Option<Song> {
+pub fn read_folder(folder: &Path) -> Option<Song> {
     let files: Vec<String> = fs::read_dir(folder)
         .ok()?
         .flatten()

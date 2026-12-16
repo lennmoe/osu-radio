@@ -23,6 +23,7 @@ ureq = "3"
 lofty = "0.25.4"
 tauri-plugin-opener = "2.7.2"
 tauri-plugin-dialog = "2"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [profile.release]
 codegen-units = 1

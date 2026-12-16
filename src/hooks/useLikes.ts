@@ -27,7 +27,18 @@ export function useLikes() {
     });
   }, []);
 
+  const replaceLikeId = useCallback((from: string, to: string): void => {
+    setLikedSongs((prev) => {
+      if (!prev.has(from)) return prev;
+      const next = new Set(prev);
+      next.delete(from);
+      next.add(to);
+      localStorage.setItem(LIKES_KEY, JSON.stringify(Array.from(next)));
+      return next;
+    });
+  }, []);
+
   const isLiked = useCallback((songId: string): boolean => likedSongs.has(songId), [likedSongs]);
 
-  return { likedSongs, toggleLike, isLiked };
+  return { likedSongs, toggleLike, isLiked, replaceLikeId };
 }

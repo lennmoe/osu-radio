@@ -3,7 +3,10 @@
 import { useMemo, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import {
+  IoAlertCircleOutline,
   IoChevronBack,
+  IoCloudDownloadOutline,
+  IoReload,
   IoHeart,
   IoHeartOutline,
   IoOpenOutline,
@@ -14,7 +17,7 @@ import {
   IoTrophy,
 } from 'react-icons/io5';
 import { coverUrl, FALLBACK_COVER, formatTime, matchesQuery, shuffled } from '@/lib/songs';
-import { editionName, MOD_COLOR, OwcEntry } from '@/lib/owc';
+import { editionName, MOD_COLOR, OwcEntry, packUrl } from '@/lib/owc';
 import { LibraryView, owcView } from '@/hooks/useLibraryView';
 import { usePlayer } from './PlayerProvider';
 import { VirtualList } from './VirtualList';
@@ -100,6 +103,8 @@ function OwcRow({
   const active = song.id === p.currentSong?.id;
   const liked = p.isLiked(song.id);
   const btn = `p-1.5 rounded-full ${MUTED} hover:text-white`;
+  const downloadable = !entry.local && p.owc !== null && packUrl(p.owc.packs, entry) !== undefined;
+  const download = p.downloads[entry.setId];
 
   return (
     <div
@@ -158,8 +163,21 @@ function OwcRow({
           <IoOpenOutline className="w-4 h-4" />
         </button>
       </div>
-      <div className="text-right">
-        {entry.local ? (
+      <div className="flex items-center justify-end">
+        {download === 'loading' ? (
+          <IoReload className="w-4 h-4 animate-spin text-primary" title="Downloading…" />
+        ) : downloadable ? (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              p.downloadOwc(entry);
+            }}
+            className={`p-1.5 rounded-full hover:bg-white/10 ${download === 'error' ? 'text-red-400' : 'text-white/80 hover:text-primary'}`}
+            title={download === 'error' ? 'Download failed. Click to retry' : 'Download to your Songs folder'}
+          >
+            {download === 'error' ? <IoAlertCircleOutline className="w-5 h-5" /> : <IoCloudDownloadOutline className="w-5 h-5" />}
+          </button>
+        ) : entry.local ? (
           <span className={`text-sm tabular-nums ${MUTED}`}>{song.duration > 0 ? formatTime(song.duration) : '—'}</span>
         ) : (
           <span className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/70">
