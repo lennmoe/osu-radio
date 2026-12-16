@@ -35,7 +35,7 @@ import { NowPlayingPanel } from '@/components/NowPlayingPanel';
 import { SettingsDialog } from '@/components/SettingsDialog';
 import { playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
-import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
+import { MOD_LABEL, MOD_RATE, MOD_SHORT, MODS, Playlist, Song, SortKey, SORT_LABEL } from '@/types';
 
 type Lib = ReturnType<typeof useLibraryView>;
 
@@ -688,15 +688,20 @@ function PlayerBar({
       </div>
 
       <div className="w-[30%] flex items-center justify-end gap-3 pr-2">
-        <button
-          onClick={() => p.setMod(p.mod === 'dt' ? 'none' : 'dt')}
-          className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-            p.mod === 'dt' ? 'bg-primary border-primary text-black' : `border-white/20 ${MUTED} hover:text-white`
-          }`}
-          title="Double Time · 1.5x"
-        >
-          DT
-        </button>
+        <div className="flex items-center gap-1">
+          {MODS.map((m) => (
+            <button
+              key={m}
+              onClick={() => p.setMod(p.mod === m ? 'none' : m)}
+              className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
+                p.mod === m ? 'bg-primary border-primary text-black' : `border-white/20 ${MUTED} hover:text-white`
+              }`}
+              title={`${MOD_LABEL[m]} · ${MOD_RATE[m]}x`}
+            >
+              {MOD_SHORT[m]}
+            </button>
+          ))}
+        </div>
         <button
           onClick={onTogglePanel}
           className={`${ctrl} hidden lg:block ${panelOpen ? '!text-primary' : ''}`}

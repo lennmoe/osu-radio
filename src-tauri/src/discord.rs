@@ -27,6 +27,7 @@ pub struct Presence {
     duration: f64,
     rate: f64,
     mod_label: String,
+    mod_short: String,
 }
 
 #[derive(Default)]
@@ -118,7 +119,7 @@ impl Discord {
         };
 
         if p.is_playing {
-            let details = if p.mod_label.is_empty() { p.title.clone() } else { format!("{} +DT", p.title) };
+            let details = if p.mod_label.is_empty() { p.title.clone() } else { format!("{} +{}", p.title, p.mod_short) };
             let mut activity = Activity::new()
                 .details(details)
                 .state(p.artist.as_str())

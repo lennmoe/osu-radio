@@ -1,7 +1,7 @@
 'use client';
 
 import { RefObject, useEffect } from 'react';
-import { MOD_RATE, PlaybackMod } from '@/types';
+import { MOD_PITCH, MOD_RATE, PlaybackMod } from '@/types';
 
 interface Options {
   audioRef: RefObject<HTMLAudioElement>;
@@ -15,12 +15,13 @@ export function usePlaybackMod({ audioRef, mod, trackKey }: Options): void {
     if (!audio) return;
 
     const rate = MOD_RATE[mod];
+    const keep = MOD_PITCH[mod];
 
     const apply = (): void => {
       audio.playbackRate = rate;
-      audio.preservesPitch = true;
-      (audio as unknown as { mozPreservesPitch?: boolean }).mozPreservesPitch = true;
-      (audio as unknown as { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+      audio.preservesPitch = keep;
+      (audio as unknown as { mozPreservesPitch?: boolean }).mozPreservesPitch = keep;
+      (audio as unknown as { webkitPreservesPitch?: boolean }).webkitPreservesPitch = keep;
     };
 
     apply();

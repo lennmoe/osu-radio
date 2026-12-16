@@ -2,7 +2,7 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { DEFAULT_SETTINGS, MOD_LABEL, MOD_RATE, PlaybackMod, Playlist, RepeatMode, Settings, Song } from '@/types';
+import { DEFAULT_SETTINGS, MOD_LABEL, MOD_RATE, MOD_SHORT, PlaybackMod, Playlist, RepeatMode, Settings, Song } from '@/types';
 import { coverUrl, shuffled } from '@/lib/songs';
 import { useLikes } from '@/hooks/useLikes';
 import { usePlaylists } from '@/hooks/usePlaylists';
@@ -447,6 +447,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
           duration: audio.duration || 0,
           rate,
           modLabel: MOD_LABEL[mod],
+          modShort: MOD_SHORT[mod],
         },
       }).catch(console.error);
     }, 300);

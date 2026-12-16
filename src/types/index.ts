@@ -18,7 +18,9 @@ export interface Playlist {
   createdAt: number;
 }
 
-export type PlaybackMod = 'none' | 'dt';
+export type PlaybackMod = 'none' | 'ht' | 'dt' | 'nc';
+
+export const MODS: Exclude<PlaybackMod, 'none'>[] = ['ht', 'dt', 'nc'];
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
@@ -33,12 +35,30 @@ export const SORT_LABEL: Record<SortKey, string> = {
 
 export const MOD_RATE: Record<PlaybackMod, number> = {
   none: 1,
+  ht: 0.75,
   dt: 1.5,
+  nc: 1.5,
+};
+
+export const MOD_SHORT: Record<PlaybackMod, string> = {
+  none: '',
+  ht: 'HT',
+  dt: 'DT',
+  nc: 'NC',
+};
+
+export const MOD_PITCH: Record<PlaybackMod, boolean> = {
+  none: true,
+  ht: true,
+  dt: true,
+  nc: false,
 };
 
 export const MOD_LABEL: Record<PlaybackMod, string> = {
   none: '',
+  ht: 'Half Time',
   dt: 'Double Time',
+  nc: 'Nightcore',
 };
 
 export interface Settings {
