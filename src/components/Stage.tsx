@@ -147,7 +147,14 @@ export function Stage({ onOpenSettings, onOpenQueue }: StageProps): JSX.Element 
             <h2 className="text-3xl font-black tracking-tight leading-tight truncate" title={song?.title}>
               {song?.title ?? (p.isScanning ? 'Scanning…' : 'No track')}
             </h2>
-            <p className={`truncate ${MUTED}`}>{song?.artist ?? '—'}</p>
+            <p className={`truncate ${MUTED}`}>
+              {song?.remote && (
+                <span className="mr-2 px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/70 align-middle">
+                  Preview
+                </span>
+              )}
+              {song?.artist ?? '—'}
+            </p>
           </div>
           {song && (
             <>
@@ -179,7 +186,7 @@ export function Stage({ onOpenSettings, onOpenQueue }: StageProps): JSX.Element 
               >
                 <IoOpenOutline className="w-4 h-4" />
               </button>
-              {song.audioPath && (
+              {!song.remote && (
                 <button onClick={() => void revealItemInDir(song.audioPath)} className="p-1 hover:text-white" title="Show folder">
                   <IoFolderOpenOutline className="w-4 h-4" />
                 </button>

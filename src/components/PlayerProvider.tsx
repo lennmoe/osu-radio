@@ -10,6 +10,7 @@ import { usePlaybackMod } from '@/hooks/usePlaybackMod';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useMediaSession } from '@/hooks/useMediaSession';
 import { useSettings } from '@/hooks/useSettings';
+import { buildCatalogue, OwcCatalogue, OwcData, remoteSongs } from '@/lib/owc';
 
 const REPEAT_KEY = 'osu-radio-repeat';
 const VOLUME_KEY = 'osu-radio-volume';
@@ -28,6 +29,8 @@ export interface PlayerApi {
   songsDir: string | null;
   isScanning: boolean;
   rescan: () => void;
+
+  owc: OwcCatalogue | null;
 
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -101,6 +104,7 @@ function safePlay(audio: HTMLAudioElement | null): void {
 export function PlayerProvider({ children }: { children: ReactNode }): JSX.Element {
   const [songs, setSongs] = useState<Song[]>([]);
   const [songsDir, setSongsDir] = useState<string | null>(null);
+  const [owcData, setOwcData] = useState<OwcData | null>(null);
   const [isScanning, setIsScanning] = useState(true);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [context, setContext] = useState<string[] | null>(null);
@@ -132,7 +136,11 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
     removeFromPlaylist,
   } = usePlaylists();
 
-  const songsById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
+  const owc = useMemo(() => (owcData ? buildCatalogue(owcData, songs) : null), [owcData, songs]);
+  const songsById = useMemo(
+    () => new Map([...songs, ...remoteSongs(owc)].map((s) => [s.id, s])),
+    [songs, owc],
+  );
   const currentSong = (currentId ? songsById.get(currentId) : undefined) ?? songs[0];
   const rate = MOD_RATE[mod];
   const queue = useMemo(
@@ -229,6 +237,13 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
   useEffect(() => {
     if (osuPath !== undefined) void loadSongs(osuPath);
   }, [osuPath, loadSongs]);
+
+  useEffect(() => {
+    fetch('/owc.json')
+      .then((r) => r.json() as Promise<OwcData>)
+      .then(setOwcData)
+      .catch((error: unknown) => console.error('[App] OWC data failed', error));
+  }, []);
 
   const rescan = useCallback((): void => {
     if (osuPath !== undefined) void loadSongs(osuPath);
@@ -502,6 +517,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       songsDir,
       isScanning,
       rescan,
+      owc,
       settings: settings ?? DEFAULT_SETTINGS,
       updateSettings,
       currentSong,
@@ -547,6 +563,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       songsDir,
       isScanning,
       rescan,
+      owc,
       settings,
       updateSettings,
       currentSong,
@@ -594,7 +611,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
       <TimeContext.Provider value={time}>
         <audio
           ref={audioRef}
-          src={currentSong ? convertFileSrc(currentSong.audioPath) : undefined}
+          src={currentSong ? (currentSong.remote ? currentSong.audioPath : convertFileSrc(currentSong.audioPath)) : undefined}
           preload="auto"
         />
         {children}

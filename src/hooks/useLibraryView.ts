@@ -5,12 +5,13 @@ import { Song, SortKey } from '@/types';
 import { usePlayer } from '@/components/PlayerProvider';
 import { matchesQuery, sortSongs } from '@/lib/songs';
 
-export type LibraryView = 'all' | 'liked' | 'queue' | 'playlists' | `playlist:${string}`;
+export type LibraryView = 'all' | 'liked' | 'queue' | 'playlists' | `playlist:${string}` | 'owc' | `owc:${number}`;
 
 export const SORT_OPTIONS: SortKey[] = ['artist', 'title', 'bpm', 'added'];
 const SORT_KEY = 'osu-radio-sort';
 
 export const playlistView = (id: string): LibraryView => `playlist:${id}`;
+export const owcView = (year: number): LibraryView => `owc:${year}`;
 
 export function useLibraryView(initial: LibraryView = 'all') {
   const { songs, songsById, likedSongs, playlists, queue, playSong, playFromQueue } = usePlayer();
@@ -37,10 +38,10 @@ export function useLibraryView(initial: LibraryView = 'all') {
 
   const items = useMemo((): Song[] => {
     if (view === 'queue') return queue;
-    if (view === 'playlists') return [];
+    if (view === 'playlists' || view.startsWith('owc')) return [];
 
     let base: Song[];
-    if (view === 'liked') base = songs.filter((s) => likedSongs.has(s.id));
+    if (view === 'liked') base = Array.from(songsById.values()).filter((s) => likedSongs.has(s.id));
     else if (playlist) base = playlist.songIds.map((id) => songsById.get(id)).filter((s): s is Song => Boolean(s));
     else base = songs;
 
@@ -73,7 +74,7 @@ export function useLibraryView(initial: LibraryView = 'all') {
     items,
     playlist,
     isSortable: view === 'all' || view === 'liked',
-    isSearchable: view !== 'queue' && view !== 'playlists',
+    isSearchable: view !== 'queue' && view !== 'playlists' && !view.startsWith('owc'),
     playAt,
   };
 }

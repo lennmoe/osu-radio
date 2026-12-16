@@ -9,6 +9,7 @@ export interface Song {
   bpm: number;
   duration: number;
   dateAdded: number;
+  remote?: boolean;
 }
 
 export interface Playlist {

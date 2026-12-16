@@ -19,6 +19,7 @@ import {
   IoMusicalNotes,
   IoTimeOutline,
   IoChevronBack,
+  IoTrophy,
 } from 'react-icons/io5';
 import { usePlayer } from '@/components/PlayerProvider';
 import { VirtualList } from '@/components/VirtualList';
@@ -26,6 +27,7 @@ import { NameInput } from '@/components/NameInput';
 import { PlaylistMenuButton } from '@/components/PlaylistMenuButton';
 import { SettingsDialog } from '@/components/SettingsDialog';
 import { Stage } from '@/components/Stage';
+import { OwcView } from '@/components/OwcView';
 import { LibraryView, playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
 import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
@@ -132,6 +134,12 @@ function Tabs({ lib }: { lib: Lib }): JSX.Element {
         active={is('playlists') || Boolean(lib.playlist)}
         onClick={() => lib.setView('playlists')}
         count={p.playlists.length}
+      />
+      <Tab
+        icon={<IoTrophy className="w-4 h-4" />}
+        label="OWC"
+        active={lib.view.startsWith('owc')}
+        onClick={() => lib.setView('owc')}
       />
     </nav>
   );
@@ -472,11 +480,23 @@ function TrackList({ lib }: { lib: Lib }): JSX.Element {
 }
 
 function Browser({ lib }: { lib: Lib }): JSX.Element {
-  const [creating, setCreating] = useState(false);
-
   return (
     <main className="flex-1 min-w-0 rounded-lg bg-[#121212] overflow-hidden flex flex-col">
       <Tabs lib={lib} />
+      {lib.view.startsWith('owc') ? (
+        <OwcView view={lib.view} setView={lib.setView} />
+      ) : (
+        <BrowserBody lib={lib} />
+      )}
+    </main>
+  );
+}
+
+function BrowserBody({ lib }: { lib: Lib }): JSX.Element {
+  const [creating, setCreating] = useState(false);
+
+  return (
+    <>
       <Header
         lib={lib}
         onCreate={() => {
@@ -489,7 +509,7 @@ function Browser({ lib }: { lib: Lib }): JSX.Element {
       ) : (
         <TrackList lib={lib} />
       )}
-    </main>
+    </>
   );
 }
 
