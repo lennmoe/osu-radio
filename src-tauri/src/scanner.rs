@@ -64,7 +64,9 @@ pub fn scan(songs_dir: &Path) -> Vec<Song> {
 #[derive(Default)]
 struct OsuMeta {
     title: String,
+    title_unicode: String,
     artist: String,
+    artist_unicode: String,
     creator: String,
     beatmap_set_id: String,
     audio_filename: String,
@@ -92,7 +94,9 @@ fn parse_osu(content: &str) -> OsuMeta {
                 match key.trim() {
                     "AudioFilename" => meta.audio_filename = value,
                     "Title" => meta.title = value,
+                    "TitleUnicode" => meta.title_unicode = value,
                     "Artist" => meta.artist = value,
+                    "ArtistUnicode" => meta.artist_unicode = value,
                     "Creator" => meta.creator = value,
                     "BeatmapSetID" => meta.beatmap_set_id = value,
                     _ => {}
@@ -139,9 +143,6 @@ pub fn read_folder(folder: &Path) -> Option<Song> {
     let osu_file = files.iter().find(|f| has_ext(f, &[".osu"]))?;
     let bytes = fs::read(folder.join(osu_file)).ok()?;
     let meta = parse_osu(&String::from_utf8_lossy(&bytes));
-    if meta.title.is_empty() || meta.artist.is_empty() {
-        return None;
-    }
 
     let declared = (!meta.audio_filename.is_empty())
         .then(|| folder.join(&meta.audio_filename))
@@ -154,6 +155,14 @@ pub fn read_folder(folder: &Path) -> Option<Song> {
     })?;
 
     let folder_name = folder.file_name()?.to_string_lossy().into_owned();
+    let title = [meta.title, meta.title_unicode]
+        .into_iter()
+        .find(|t| !t.is_empty())
+        .unwrap_or_else(|| folder_name.clone());
+    let artist = [meta.artist, meta.artist_unicode]
+        .into_iter()
+        .find(|a| !a.is_empty())
+        .unwrap_or_else(|| "Unknown artist".to_string());
     let date_added = fs::metadata(folder)
         .and_then(|m| m.modified())
         .ok()
@@ -175,8 +184,8 @@ pub fn read_folder(folder: &Path) -> Option<Song> {
     Some(Song {
         id: folder_name,
         beatmap_set_id,
-        title: meta.title,
-        artist: meta.artist,
+        title,
+        artist,
         creator: meta.creator,
         audio_path: audio.to_string_lossy().into_owned(),
         folder_path: folder.to_string_lossy().into_owned(),
