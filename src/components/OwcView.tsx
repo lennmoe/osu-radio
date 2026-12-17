@@ -23,8 +23,7 @@ import { usePlayer } from './PlayerProvider';
 import { VirtualList } from './VirtualList';
 
 const MUTED = 'text-[#a7a7a7]';
-const ROW_COLS =
-  'grid grid-cols-[52px_minmax(0,1fr)_96px_56px] xl:grid-cols-[52px_minmax(0,3fr)_minmax(0,1.2fr)_minmax(0,1fr)_96px_56px] gap-4 items-center';
+const ROW_COLS = 'grid grid-cols-[52px_minmax(0,1fr)_88px_48px] gap-3 items-center';
 
 function Editions({ onOpen }: { onOpen: (year: number) => void }): JSX.Element {
   const { owc } = usePlayer();
@@ -37,11 +36,14 @@ function Editions({ onOpen }: { onOpen: (year: number) => void }): JSX.Element {
     });
   }, [owc]);
 
-  if (!owc) return <div className={`flex-1 flex items-center justify-center ${MUTED}`}>Loading tournaments…</div>;
+  if (!owc)
+    return (
+      <div className={`flex-1 flex items-center justify-center ${MUTED}`}>Loading tournaments…</div>
+    );
 
   return (
     <div className="flex-1 overflow-y-auto px-6 pb-6">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
         {groups.map((g) => (
           <button
             key={g.year}
@@ -67,7 +69,8 @@ function Editions({ onOpen }: { onOpen: (year: number) => void }): JSX.Element {
         ))}
       </div>
       <p className={`mt-6 text-xs ${MUTED}`}>
-        Mappools from the osu! wiki (CC BY-NC 4.0), compiled by osu!wave. Maps you don&apos;t have play as 30 s previews.
+        Mappools from the osu! wiki (CC BY-NC 4.0), compiled by osu!wave. Maps you don&apos;t have
+        play as 30 s previews.
       </p>
     </div>
   );
@@ -125,12 +128,19 @@ function OwcRow({
           className={`w-10 h-10 rounded object-cover flex-shrink-0 bg-[#282828] ${entry.local ? '' : 'opacity-60'}`}
         />
         <div className="min-w-0">
-          <div className={`truncate font-semibold ${active ? 'text-primary' : 'text-white'}`}>{song.title}</div>
-          <div className={`text-sm truncate ${MUTED}`}>{song.artist}</div>
+          <div className={`truncate font-semibold ${active ? 'text-primary' : 'text-white'}`}>
+            {song.title}
+          </div>
+          <div className={`text-sm truncate ${MUTED}`}>
+            {song.artist}
+            <span className="text-white/35">
+              {' · '}
+              {entry.mapper}
+              {showStage && ` · ${entry.stage}`}
+            </span>
+          </div>
         </div>
       </div>
-      <div className={`hidden xl:block text-sm truncate ${MUTED}`}>{entry.mapper}</div>
-      <div className={`hidden xl:block text-xs truncate ${MUTED}`}>{showStage ? entry.stage : ''}</div>
       <div className="flex items-center justify-end gap-0.5">
         <button
           onClick={(e) => {
@@ -173,12 +183,22 @@ function OwcRow({
               p.downloadOwc(entry);
             }}
             className={`p-1.5 rounded-full hover:bg-white/10 ${download === 'error' ? 'text-red-400' : 'text-white/80 hover:text-primary'}`}
-            title={download === 'error' ? 'Download failed. Click to retry' : 'Download to your Songs folder'}
+            title={
+              download === 'error'
+                ? 'Download failed. Click to retry'
+                : 'Download to your Songs folder'
+            }
           >
-            {download === 'error' ? <IoAlertCircleOutline className="w-5 h-5" /> : <IoCloudDownloadOutline className="w-5 h-5" />}
+            {download === 'error' ? (
+              <IoAlertCircleOutline className="w-5 h-5" />
+            ) : (
+              <IoCloudDownloadOutline className="w-5 h-5" />
+            )}
           </button>
         ) : entry.local ? (
-          <span className={`text-sm tabular-nums ${MUTED}`}>{song.duration > 0 ? formatTime(song.duration) : '—'}</span>
+          <span className={`text-sm tabular-nums ${MUTED}`}>
+            {song.duration > 0 ? formatTime(song.duration) : '—'}
+          </span>
         ) : (
           <span className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/70">
             Preview
@@ -195,12 +215,16 @@ function Edition({ year, onBack }: { year: number; onBack: () => void }): JSX.El
   const [onDisk, setOnDisk] = useState(false);
   const [query, setQuery] = useState('');
 
-  const all = useMemo(() => (p.owc ? p.owc.entries.filter((e) => e.year === year) : []), [p.owc, year]);
+  const all = useMemo(
+    () => (p.owc ? p.owc.entries.filter((e) => e.year === year) : []),
+    [p.owc, year]
+  );
   const stages = useMemo(() => Array.from(new Set(all.map((e) => e.stage))).reverse(), [all]);
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     return all.filter(
-      (e) => (!stage || e.stage === stage) && (!onDisk || e.local) && (!q || matchesQuery(e.song, q)),
+      (e) =>
+        (!stage || e.stage === stage) && (!onDisk || e.local) && (!q || matchesQuery(e.song, q))
     );
   }, [all, stage, onDisk, query]);
   const ids = useMemo(() => items.map((e) => e.song.id), [items]);
@@ -287,14 +311,22 @@ function Edition({ year, onBack }: { year: number; onBack: () => void }): JSX.El
           paddingStart={6}
           paddingEnd={16}
           className="flex-1 overflow-y-auto"
-          renderItem={(entry, i) => <OwcRow entry={entry} index={i} showStage={stage === null} onPlay={playAt} />}
+          renderItem={(entry, i) => (
+            <OwcRow entry={entry} index={i} showStage={stage === null} onPlay={playAt} />
+          )}
         />
       )}
     </>
   );
 }
 
-export function OwcView({ view, setView }: { view: LibraryView; setView: (v: LibraryView) => void }): JSX.Element {
+export function OwcView({
+  view,
+  setView,
+}: {
+  view: LibraryView;
+  setView: (v: LibraryView) => void;
+}): JSX.Element {
   const year = view.startsWith('owc:') ? Number(view.slice(4)) : null;
 
   if (year !== null) return <Edition year={year} onBack={() => setView('owc')} />;

@@ -61,14 +61,17 @@ export function PlaylistMenuButton({
     if (!rect) return;
     const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
     const openUp = rect.bottom + MENU_MAX_HEIGHT > window.innerHeight;
-    setPos(openUp ? { left, bottom: window.innerHeight - rect.top + 6 } : { left, top: rect.bottom + 6 });
+    setPos(
+      openUp ? { left, bottom: window.innerHeight - rect.top + 6 } : { left, top: rect.bottom + 6 }
+    );
   };
 
   useEffect(() => {
     if (!pos) return;
     const inside = (target: EventTarget | null): boolean =>
       Boolean(
-        target instanceof Node && (menuRef.current?.contains(target) || buttonRef.current?.contains(target)),
+        target instanceof Node &&
+        (menuRef.current?.contains(target) || buttonRef.current?.contains(target))
       );
     const onDown = (e: globalThis.MouseEvent): void => {
       if (!inside(e.target)) close();
@@ -93,7 +96,13 @@ export function PlaylistMenuButton({
 
   return (
     <>
-      <button ref={buttonRef} onClick={toggle} title={title} aria-label={title} className={className}>
+      <button
+        ref={buttonRef}
+        onClick={toggle}
+        title={title}
+        aria-label={title}
+        className={className}
+      >
         {children}
       </button>
       {pos &&
@@ -102,29 +111,40 @@ export function PlaylistMenuButton({
             ref={menuRef}
             onClick={(e) => e.stopPropagation()}
             style={{ position: 'fixed', width: MENU_WIDTH, ...pos }}
-            className={`z-[200] rounded-xl border backdrop-blur-xl shadow-2xl text-sm overflow-hidden ${t.panel}`}
+            data-keep-awake
+            className={`z-[200] rounded-xl border text-sm overflow-hidden ${t.panel}`}
           >
-            <div className={`px-3 pt-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider ${t.muted}`}>
+            <div
+              className={`px-3 pt-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider ${t.muted}`}
+            >
               Add to playlist
             </div>
             <div className="max-h-56 overflow-y-auto px-1">
-              {playlists.length === 0 && <div className={`px-2 py-2 text-xs ${t.muted}`}>No playlists yet</div>}
+              {playlists.length === 0 && (
+                <div className={`px-2 py-2 text-xs ${t.muted}`}>No playlists yet</div>
+              )}
               {playlists.map((p) => {
                 const has = p.songIds.includes(songId);
                 return (
                   <button
                     key={p.id}
-                    onClick={() => (has ? removeFromPlaylist(p.id, songId) : addToPlaylist(p.id, songId))}
+                    onClick={() =>
+                      has ? removeFromPlaylist(p.id, songId) : addToPlaylist(p.id, songId)
+                    }
                     className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition ${t.item}`}
                   >
                     <span className="flex-1 truncate">{p.name}</span>
                     <span className={`text-xs tabular-nums ${t.muted}`}>{p.songIds.length}</span>
-                    <span className="w-4">{has && <IoCheckmark className="w-4 h-4 text-primary" />}</span>
+                    <span className="w-4">
+                      {has && <IoCheckmark className="w-4 h-4 text-primary" />}
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <div className={`p-1.5 mt-1 border-t ${tone === 'dark' ? 'border-white/10' : 'border-black/10'}`}>
+            <div
+              className={`p-1.5 mt-1 border-t ${tone === 'dark' ? 'border-white/10' : 'border-black/10'}`}
+            >
               {creating ? (
                 <NameInput
                   placeholder="Playlist name"
@@ -146,7 +166,7 @@ export function PlaylistMenuButton({
               )}
             </div>
           </div>,
-          document.body,
+          document.body
         )}
     </>
   );

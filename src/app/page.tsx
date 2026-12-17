@@ -19,10 +19,7 @@ import {
   IoMusicalNotes,
   IoTimeOutline,
   IoChevronBack,
-  IoChevronForward,
   IoTrophy,
-  IoRadio,
-  IoSettingsOutline,
   IoFilmOutline,
 } from 'react-icons/io5';
 import { usePlayer } from '@/components/PlayerProvider';
@@ -30,7 +27,9 @@ import { VirtualList } from '@/components/VirtualList';
 import { NameInput } from '@/components/NameInput';
 import { PlaylistMenuButton } from '@/components/PlaylistMenuButton';
 import { SettingsDialog } from '@/components/SettingsDialog';
-import { Stage } from '@/components/Stage';
+import { PlayerBar } from '@/components/PlayerBar';
+import { MapImage } from '@/components/MapImage';
+import { useAutoHide } from '@/hooks/useAutoHide';
 import { OwcView } from '@/components/OwcView';
 import { Backdrop } from '@/components/Backdrop';
 import { TitleBar } from '@/components/TitleBar';
@@ -96,91 +95,47 @@ function EqBars({ playing }: { playing: boolean }): JSX.Element {
   );
 }
 
-function RailButton({
-  icon,
-  label,
-  active,
-  onClick,
-  count,
-}: {
-  icon: ReactNode;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  count?: number;
-}): JSX.Element {
-  return (
-    <button
-      onClick={onClick}
-      title={label}
-      className={`relative w-14 py-2 rounded-xl flex flex-col items-center gap-1 text-[10px] font-semibold transition ${
-        active ? 'bg-primary/15 text-primary' : `${MUTED} hover:text-white hover:bg-white/[0.06]`
-      }`}
-    >
-      {active && <span className="absolute -left-2 top-2 bottom-2 w-1 rounded-r-full bg-primary" />}
-      {icon}
-      {label}
-      {count !== undefined && count > 0 && (
-        <span className="absolute top-0.5 right-1 min-w-[18px] px-1 rounded-full bg-white/15 text-[9px] leading-4 text-white tabular-nums">
-          {count > 999 ? '999+' : count}
-        </span>
-      )}
-    </button>
-  );
-}
+const NAV: { view: LibraryView; label: string; icon: ReactNode }[] = [
+  { view: 'all', label: 'Library', icon: <IoLibrary className="w-4 h-4" /> },
+  { view: 'liked', label: 'Liked', icon: <IoHeart className="w-4 h-4" /> },
+  { view: 'queue', label: 'Queue', icon: <IoList className="w-4 h-4" /> },
+  { view: 'playlists', label: 'Playlists', icon: <IoAlbums className="w-4 h-4" /> },
+  { view: 'owc', label: 'OWC', icon: <IoTrophy className="w-4 h-4" /> },
+];
 
-function Rail({ lib, onOpenSettings }: { lib: Lib; onOpenSettings: () => void }): JSX.Element {
+function NavTabs({ lib }: { lib: Lib }): JSX.Element {
   const p = usePlayer();
-  const is = (v: LibraryView): boolean => lib.view === v;
-  const icon = 'w-5 h-5';
+  const activeFor = (view: LibraryView): boolean => {
+    if (view === 'playlists') return lib.view === 'playlists' || Boolean(lib.playlist);
+    if (view === 'owc') return lib.view.startsWith('owc');
+    return lib.view === view;
+  };
+  const countFor = (view: LibraryView): number =>
+    view === 'liked' ? p.likedSongs.size : view === 'queue' ? p.queue.length : 0;
+
   return (
-    <nav className="w-[72px] flex-shrink-0 rounded-lg panel flex flex-col items-center py-4 gap-1.5">
-      <div
-        className="mb-3 w-10 h-10 rounded-xl bg-primary text-black flex items-center justify-center shadow-[0_6px_20px_hsl(var(--primary)/0.35)]"
-        title="osu!radio"
-      >
-        <IoRadio className="w-6 h-6" />
-      </div>
-      <RailButton
-        icon={<IoLibrary className={icon} />}
-        label="Library"
-        active={is('all')}
-        onClick={() => lib.setView('all')}
-      />
-      <RailButton
-        icon={<IoHeart className={icon} />}
-        label="Liked"
-        active={is('liked')}
-        onClick={() => lib.setView('liked')}
-        count={p.likedSongs.size}
-      />
-      <RailButton
-        icon={<IoList className={icon} />}
-        label="Queue"
-        active={is('queue')}
-        onClick={() => lib.setView('queue')}
-        count={p.queue.length}
-      />
-      <RailButton
-        icon={<IoAlbums className={icon} />}
-        label="Playlists"
-        active={is('playlists') || Boolean(lib.playlist)}
-        onClick={() => lib.setView('playlists')}
-      />
-      <RailButton
-        icon={<IoTrophy className={icon} />}
-        label="OWC"
-        active={lib.view.startsWith('owc')}
-        onClick={() => lib.setView('owc')}
-      />
-      <div className="mt-auto">
-        <RailButton
-          icon={<IoSettingsOutline className={icon} />}
-          label="Settings"
-          active={false}
-          onClick={onOpenSettings}
-        />
-      </div>
+    <nav className="flex items-center gap-1 px-3 pt-3 flex-shrink-0">
+      {NAV.map(({ view, label, icon }) => {
+        const active = activeFor(view);
+        const count = countFor(view);
+        return (
+          <button
+            key={view}
+            onClick={() => lib.setView(view)}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition ${
+              active ? 'bg-white/10 text-white' : `${MUTED} hover:text-white hover:bg-white/[0.05]`
+            }`}
+          >
+            {icon}
+            {label}
+            {count > 0 && (
+              <span className="text-[10px] tabular-nums text-white/40">
+                {count > 999 ? '999+' : count}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </nav>
   );
 }
@@ -237,7 +192,7 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
   const count = lib.view === 'playlists' ? p.playlists.length : lib.items.length;
 
   return (
-    <div className="px-6 pt-5 pb-3 space-y-4 flex-shrink-0">
+    <div className="px-5 pt-3 pb-3 space-y-3 flex-shrink-0">
       <div className="flex items-center gap-3">
         {pl && (
           <button
@@ -248,7 +203,7 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
             <IoChevronBack className="w-5 h-5" />
           </button>
         )}
-        <h1 className="text-3xl font-black tracking-tight min-w-0 flex items-baseline gap-3">
+        <h1 className="text-2xl font-black tracking-tight min-w-0 flex items-baseline gap-3">
           <span className="truncate">{title}</span>
           <span className={`text-sm font-semibold tabular-nums ${MUTED}`}>
             {count.toLocaleString()}
@@ -345,7 +300,8 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
             }`}
             title="Only show maps with a storyboard"
           >
-            <IoFilmOutline className="w-4 h-4" /> Storyboard
+            <IoFilmOutline className="w-4 h-4" />
+            <span className="hidden 2xl:inline">Storyboard</span>
           </button>
         </div>
       )}
@@ -353,8 +309,7 @@ function Header({ lib, onCreate }: { lib: Lib; onCreate: () => void }): JSX.Elem
   );
 }
 
-const TABLE_COLS =
-  'grid grid-cols-[32px_minmax(0,1fr)_44px_96px_44px] xl:grid-cols-[32px_minmax(0,3fr)_minmax(0,1.2fr)_44px_96px_44px] gap-4 items-center';
+const TABLE_COLS = 'grid grid-cols-[28px_minmax(0,1fr)_36px_88px_40px] gap-3 items-center';
 
 function TrackRow({
   song,
@@ -412,10 +367,12 @@ function TrackRow({
               />
             )}
           </div>
-          <div className={`text-sm truncate ${MUTED}`}>{song.artist}</div>
+          <div className={`text-sm truncate ${MUTED}`}>
+            {song.artist}
+            {song.creator && <span className="text-white/35"> · {song.creator}</span>}
+          </div>
         </div>
       </div>
-      <div className={`hidden xl:block text-sm truncate ${MUTED}`}>{song.creator}</div>
       <div className={`text-sm tabular-nums ${MUTED}`}>{song.bpm > 0 ? song.bpm : '—'}</div>
       <div className="flex items-center justify-end gap-0.5">
         <button
@@ -503,16 +460,13 @@ function PlaylistGrid({
               className="relative p-3 rounded-md hover:bg-white/[0.06] cursor-pointer group transition"
             >
               <div className="relative">
-                <Mosaic
-                  playlist={pl}
-                  className="w-full aspect-square rounded-md shadow-[0_8px_24px_rgba(0,0,0,.5)]"
-                />
+                <Mosaic playlist={pl} className="w-full aspect-square rounded-md" />
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     p.playPlaylist(pl.id);
                   }}
-                  className="absolute right-2 bottom-2 w-11 h-11 rounded-full bg-primary text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition"
+                  className="absolute right-2 bottom-2 w-11 h-11 rounded-full bg-primary text-black flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition"
                   aria-label={`Play ${pl.name}`}
                 >
                   <IoPlaySharp className="w-5 h-5 ml-0.5" />
@@ -539,7 +493,6 @@ function TrackList({ lib }: { lib: Lib }): JSX.Element {
       >
         <span className="text-right">#</span>
         <span>Title</span>
-        <span className="hidden xl:block">Mapper</span>
         <span>BPM</span>
         <span />
         <IoTimeOutline className="w-4 h-4 justify-self-end" title="Duration" />
@@ -586,13 +539,17 @@ function TrackList({ lib }: { lib: Lib }): JSX.Element {
 
 function Browser({ lib }: { lib: Lib }): JSX.Element {
   return (
-    <main className="flex-1 min-w-0 rounded-lg panel overflow-hidden flex flex-col">
+    <aside
+      data-keep-awake
+      className="w-[clamp(420px,38vw,600px)] flex-shrink-0 rounded-xl panel overflow-hidden flex flex-col"
+    >
+      <NavTabs lib={lib} />
       {lib.view.startsWith('owc') ? (
         <OwcView view={lib.view} setView={lib.setView} />
       ) : (
         <BrowserBody lib={lib} />
       )}
-    </main>
+    </aside>
   );
 }
 
@@ -618,9 +575,8 @@ function BrowserBody({ lib }: { lib: Lib }): JSX.Element {
 }
 
 const STORYBOARD_KEY = 'osu-radio-storyboard';
-
-const RAIL_KEY = 'osu-radio-rail';
 const LIBRARY_KEY = 'osu-radio-library';
+const AUTO_HIDE_MS = 3000;
 
 function useStoredFlag(key: string): [boolean, (next: boolean) => void] {
   const [value, setValue] = useState(true);
@@ -640,29 +596,18 @@ function useStoredFlag(key: string): [boolean, (next: boolean) => void] {
   return [value, set];
 }
 
-function EdgeTab({
-  side,
-  label,
-  onClick,
-}: {
-  side: 'left' | 'right';
-  label: string;
-  onClick: () => void;
-}): JSX.Element {
+function CoverArt(): JSX.Element | null {
+  const { currentSong } = usePlayer();
+  if (!currentSong) return null;
   return (
-    <button
-      onClick={onClick}
-      title={label}
-      className={`group absolute top-1/2 -translate-y-1/2 z-20 h-24 w-3 hover:w-8 flex items-center justify-center bg-white/10 hover:bg-primary/60 backdrop-blur text-white/0 hover:text-white transition-all ${
-        side === 'left' ? 'left-0 rounded-r-lg' : 'right-0 rounded-l-lg'
-      }`}
-    >
-      {side === 'left' ? (
-        <IoChevronForward className="w-4 h-4" />
-      ) : (
-        <IoChevronBack className="w-4 h-4" />
-      )}
-    </button>
+    <div className="absolute inset-0 -z-10 flex items-center justify-center pb-24 pointer-events-none">
+      <MapImage
+        key={`art-${currentSong.id}`}
+        song={currentSong}
+        kinds={['list@2x', 'cover@2x', 'list']}
+        className="w-[min(36vw,52vh)] aspect-square rounded-xl object-cover"
+      />
+    </div>
   );
 }
 
@@ -673,76 +618,43 @@ export default function Home(): JSX.Element {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const visuals = useMapVisuals(p.currentSong, p.settings.osuPath);
   const [storyboardOn, setStoryboardOn] = useStoredFlag(STORYBOARD_KEY);
-  const [railOpen, setRailOpen] = useStoredFlag(RAIL_KEY);
   const [libraryOpen, setLibraryOpen] = useStoredFlag(LIBRARY_KEY);
-
-  const toggleAll = useCallback((): void => {
-    const show = !railOpen && !libraryOpen;
-    setRailOpen(show);
-    setLibraryOpen(show);
-  }, [railOpen, libraryOpen, setRailOpen, setLibraryOpen]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-        return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'h') return;
-      toggleAll();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [toggleAll]);
-
-  const { transparency, backdrop } = p.settings;
-  const glassy = transparency || backdrop;
+  const { transparency, backdrop, autoHide } = p.settings;
+  const hidden = useAutoHide(AUTO_HIDE_MS, autoHide && p.isPlaying && !settingsOpen);
+  const fade = `transition-opacity duration-500 ${hidden ? 'opacity-0 pointer-events-none' : ''}`;
   const shellStyle = {
-    '--panel-alpha': glassy ? 0.32 : 1,
-    '--panel-alpha-active': glassy ? 0.62 : 1,
-    '--panel-backdrop': 'none',
-    '--panel-backdrop-active': glassy ? 'blur(8px)' : 'none',
-    '--panel-text-shadow': glassy ? '0 1px 3px rgb(0 0 0 / 0.55)' : 'none',
-    '--feather': glassy ? '14px' : '0px',
+    '--panel-alpha': transparency || backdrop ? 0.78 : 1,
   } as CSSProperties;
 
   return (
     <div
-      className={`relative isolate h-screen flex flex-col text-white overflow-hidden ${transparency ? 'bg-black/25' : 'bg-black'}`}
+      className={`relative isolate h-screen flex flex-col text-white overflow-hidden ${
+        transparency ? 'bg-black/25' : 'bg-black'
+      } ${hidden ? 'cursor-none' : ''}`}
       style={shellStyle}
     >
-      {backdrop && (
+      {backdrop ? (
         <Backdrop
           storyboard={storyboardOn ? visuals.storyboard : null}
           background={visuals.background}
         />
+      ) : (
+        <CoverArt />
       )}
-      <TitleBar
-        railOpen={railOpen}
-        libraryOpen={libraryOpen}
-        onToggleRail={() => setRailOpen(!railOpen)}
-        onToggleLibrary={() => setLibraryOpen(!libraryOpen)}
-        onToggleAll={toggleAll}
-      />
-      <div className="relative flex-1 min-h-0 flex gap-2 px-2 pb-2">
-        {railOpen ? (
-          <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
-        ) : (
-          <EdgeTab side="left" label="Show sidebar" onClick={() => setRailOpen(true)} />
-        )}
-        <Stage
-          onOpenQueue={() => {
-            lib.setView('queue');
-            setLibraryOpen(true);
-          }}
+      <div className={fade}>
+        <TitleBar onOpenSettings={() => setSettingsOpen(true)} />
+      </div>
+      <div className={`flex-1 min-h-0 flex justify-end px-3 pb-3 ${fade}`}>
+        {libraryOpen && <Browser lib={lib} />}
+      </div>
+      <div className={`px-3 pb-3 ${fade}`}>
+        <PlayerBar
+          libraryOpen={libraryOpen}
+          onToggleLibrary={() => setLibraryOpen(!libraryOpen)}
           hasStoryboard={backdrop && visuals.storyboard !== null}
           storyboardOn={storyboardOn}
           onToggleStoryboard={() => setStoryboardOn(!storyboardOn)}
         />
-        {libraryOpen ? (
-          <Browser lib={lib} />
-        ) : (
-          <EdgeTab side="right" label="Show library" onClick={() => setLibraryOpen(true)} />
-        )}
       </div>
       {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </div>
