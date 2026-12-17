@@ -8,6 +8,8 @@ import { flagAt, framePath, parseStoryboard, Storyboard, valueAt } from '@/lib/s
 const WIDTH = 854;
 const HEIGHT = 480;
 const WIDE_OFFSET = (WIDTH - 640) / 2;
+const MAX_CANVAS_WIDTH = 1280;
+const MAX_TINT_PIXELS = 1024 * 1024;
 
 interface Files {
   osb: string | null;
@@ -56,7 +58,13 @@ interface StoryboardCanvasProps {
   className?: string;
 }
 
-export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain', className }: StoryboardCanvasProps): JSX.Element {
+export function StoryboardCanvas({
+  storyboard,
+  folder,
+  getTime,
+  fit = 'contain',
+  className,
+}: StoryboardCanvasProps): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -64,6 +72,8 @@ export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain',
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
+    let dirty = true;
+    let lastTime = Number.NaN;
     const images = new Map<string, HTMLImageElement | null>();
     const image = (path: string): HTMLImageElement | null => {
       const key = path.toLowerCase();
@@ -72,17 +82,27 @@ export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain',
         return img && img.complete && img.naturalWidth > 0 ? img : null;
       }
       const img = new Image();
-      img.src = convertFileSrc(`${folder}/${path}`);
+      img.onload = () => {
+        dirty = true;
+      };
       img.onerror = () => images.set(key, null);
+      img.src = convertFileSrc(`${folder}/${path}`);
       images.set(key, img);
       return null;
     };
 
     const tints = new Map<string, HTMLCanvasElement>();
-    const tinted = (img: HTMLImageElement, key: string, r: number, g: number, b: number): HTMLCanvasElement | HTMLImageElement => {
+    const tinted = (
+      img: HTMLImageElement,
+      key: string,
+      r: number,
+      g: number,
+      b: number
+    ): HTMLCanvasElement | HTMLImageElement => {
       const id = `${key}|${r}|${g}|${b}`;
       let out = tints.get(id);
       if (!out) {
+        if (img.naturalWidth * img.naturalHeight > MAX_TINT_PIXELS) return img;
         if (tints.size > 256) tints.clear();
         out = document.createElement('canvas');
         out.width = img.naturalWidth;
@@ -102,9 +122,11 @@ export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain',
     const channel = (v: number): number => Math.min(255, Math.max(0, Math.round(v / 8) * 8));
 
     const resize = (): void => {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(canvas.clientWidth * dpr);
-      canvas.height = Math.round(canvas.clientHeight * dpr);
+      const cssWidth = Math.max(1, canvas.clientWidth);
+      const ratio = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_WIDTH / cssWidth);
+      canvas.width = Math.round(cssWidth * ratio);
+      canvas.height = Math.round(canvas.clientHeight * ratio);
+      dirty = true;
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -114,9 +136,13 @@ export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain',
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
       const t = getTime();
+      if (t === lastTime && !dirty) return;
+      lastTime = t;
+      dirty = false;
       const w = canvas.width;
       const h = canvas.height;
-      const scale = fit === 'cover' ? Math.max(w / WIDTH, h / HEIGHT) : Math.min(w / WIDTH, h / HEIGHT);
+      const scale =
+        fit === 'cover' ? Math.max(w / WIDTH, h / HEIGHT) : Math.min(w / WIDTH, h / HEIGHT);
       const ox = (w - WIDTH * scale) / 2;
       const oy = (h - HEIGHT * scale) * (fit === 'cover' ? 0.5 : 0.3);
 
@@ -134,7 +160,13 @@ export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain',
         const bg = image(storyboard.background);
         if (bg) {
           const s = (HEIGHT / bg.naturalHeight) * scale;
-          ctx.drawImage(bg, w / 2 - (bg.naturalWidth * s) / 2, oy, bg.naturalWidth * s, bg.naturalHeight * s);
+          ctx.drawImage(
+            bg,
+            w / 2 - (bg.naturalWidth * s) / 2,
+            oy,
+            bg.naturalWidth * s,
+            bg.naturalHeight * s
+          );
         }
       }
 
@@ -162,7 +194,11 @@ export function StoryboardCanvas({ storyboard, folder, getTime, fit = 'contain',
         ctx.scale(sx, sy);
         ctx.globalAlpha = Math.min(1, alpha);
         ctx.globalCompositeOperation = flagAt(sprite.flags.A, t) ? 'lighter' : 'source-over';
-        ctx.drawImage(source, -sprite.originX * img.naturalWidth, -sprite.originY * img.naturalHeight);
+        ctx.drawImage(
+          source,
+          -sprite.originX * img.naturalWidth,
+          -sprite.originY * img.naturalHeight
+        );
       }
       ctx.restore();
     };

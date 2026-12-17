@@ -697,10 +697,10 @@ export default function Home(): JSX.Element {
   const { transparency, backdrop } = p.settings;
   const glassy = transparency || backdrop;
   const shellStyle = {
-    '--panel-alpha': glassy ? 0.28 : 1,
+    '--panel-alpha': glassy ? 0.32 : 1,
     '--panel-alpha-active': glassy ? 0.62 : 1,
-    '--panel-blur': glassy ? '3px' : '0px',
-    '--panel-blur-active': glassy ? '10px' : '0px',
+    '--panel-backdrop': 'none',
+    '--panel-backdrop-active': glassy ? 'blur(8px)' : 'none',
     '--panel-text-shadow': glassy ? '0 1px 3px rgb(0 0 0 / 0.55)' : 'none',
     '--feather': glassy ? '14px' : '0px',
   } as CSSProperties;
