@@ -19,6 +19,7 @@ import {
   IoMusicalNotes,
   IoTimeOutline,
   IoChevronBack,
+  IoChevronForward,
   IoTrophy,
   IoRadio,
   IoSettingsOutline,
@@ -33,7 +34,7 @@ import { Stage } from '@/components/Stage';
 import { OwcView } from '@/components/OwcView';
 import { Backdrop } from '@/components/Backdrop';
 import { TitleBar } from '@/components/TitleBar';
-import { useStoryboard } from '@/components/StoryboardCanvas';
+import { useMapVisuals } from '@/components/StoryboardCanvas';
 import { LibraryView, playlistView, SORT_OPTIONS, useLibraryView } from '@/hooks/useLibraryView';
 import { coverUrl, FALLBACK_COVER, formatTime, shuffled } from '@/lib/songs';
 import { Playlist, Song, SortKey, SORT_LABEL } from '@/types';
@@ -405,7 +406,10 @@ function TrackRow({
           >
             <span className="truncate">{song.title}</span>
             {song.hasStoryboard && (
-              <IoFilmOutline className="w-3.5 h-3.5 flex-shrink-0 text-white/40" title="Has a storyboard" />
+              <IoFilmOutline
+                className="w-3.5 h-3.5 flex-shrink-0 text-white/40"
+                title="Has a storyboard"
+              />
             )}
           </div>
           <div className={`text-sm truncate ${MUTED}`}>{song.artist}</div>
@@ -615,30 +619,89 @@ function BrowserBody({ lib }: { lib: Lib }): JSX.Element {
 
 const STORYBOARD_KEY = 'osu-radio-storyboard';
 
+const RAIL_KEY = 'osu-radio-rail';
+const LIBRARY_KEY = 'osu-radio-library';
+
+function useStoredFlag(key: string): [boolean, (next: boolean) => void] {
+  const [value, setValue] = useState(true);
+
+  useEffect(() => {
+    setValue(localStorage.getItem(key) !== '0');
+  }, [key]);
+
+  const set = useCallback(
+    (next: boolean): void => {
+      setValue(next);
+      localStorage.setItem(key, next ? '1' : '0');
+    },
+    [key]
+  );
+
+  return [value, set];
+}
+
+function EdgeTab({
+  side,
+  label,
+  onClick,
+}: {
+  side: 'left' | 'right';
+  label: string;
+  onClick: () => void;
+}): JSX.Element {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      className={`group absolute top-1/2 -translate-y-1/2 z-20 h-24 w-3 hover:w-8 flex items-center justify-center bg-white/10 hover:bg-primary/60 backdrop-blur text-white/0 hover:text-white transition-all ${
+        side === 'left' ? 'left-0 rounded-r-lg' : 'right-0 rounded-l-lg'
+      }`}
+    >
+      {side === 'left' ? (
+        <IoChevronForward className="w-4 h-4" />
+      ) : (
+        <IoChevronBack className="w-4 h-4" />
+      )}
+    </button>
+  );
+}
+
 export default function Home(): JSX.Element {
   const p = usePlayer();
   const lib = useLibraryView();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
-  const storyboard = useStoryboard(p.currentSong, p.settings.osuPath);
-  const [storyboardOn, setStoryboardOn] = useState(true);
+  const visuals = useMapVisuals(p.currentSong, p.settings.osuPath);
+  const [storyboardOn, setStoryboardOn] = useStoredFlag(STORYBOARD_KEY);
+  const [railOpen, setRailOpen] = useStoredFlag(RAIL_KEY);
+  const [libraryOpen, setLibraryOpen] = useStoredFlag(LIBRARY_KEY);
+
+  const toggleAll = useCallback((): void => {
+    const show = !railOpen && !libraryOpen;
+    setRailOpen(show);
+    setLibraryOpen(show);
+  }, [railOpen, libraryOpen, setRailOpen, setLibraryOpen]);
 
   useEffect(() => {
-    setStoryboardOn(localStorage.getItem(STORYBOARD_KEY) !== '0');
-  }, []);
-
-  const toggleStoryboard = useCallback((): void => {
-    setStoryboardOn((on) => {
-      localStorage.setItem(STORYBOARD_KEY, on ? '0' : '1');
-      return !on;
-    });
-  }, []);
+    const onKey = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'h') return;
+      toggleAll();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleAll]);
 
   const { transparency, backdrop } = p.settings;
   const glassy = transparency || backdrop;
   const shellStyle = {
-    '--panel-alpha': glassy ? 0.58 : 1,
-    '--panel-blur': glassy ? '10px' : '0px',
+    '--panel-alpha': glassy ? 0.28 : 1,
+    '--panel-alpha-active': glassy ? 0.62 : 1,
+    '--panel-blur': glassy ? '3px' : '0px',
+    '--panel-blur-active': glassy ? '10px' : '0px',
+    '--panel-text-shadow': glassy ? '0 1px 3px rgb(0 0 0 / 0.55)' : 'none',
     '--feather': glassy ? '14px' : '0px',
   } as CSSProperties;
 
@@ -647,17 +710,39 @@ export default function Home(): JSX.Element {
       className={`relative isolate h-screen flex flex-col text-white overflow-hidden ${transparency ? 'bg-black/25' : 'bg-black'}`}
       style={shellStyle}
     >
-      {backdrop && <Backdrop storyboard={storyboardOn ? storyboard : null} />}
-      <TitleBar />
-      <div className="flex-1 min-h-0 flex gap-2 px-2 pb-2">
-        <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
-        <Stage
-          onOpenQueue={() => lib.setView('queue')}
-          hasStoryboard={backdrop && storyboard !== null}
-          storyboardOn={storyboardOn}
-          onToggleStoryboard={toggleStoryboard}
+      {backdrop && (
+        <Backdrop
+          storyboard={storyboardOn ? visuals.storyboard : null}
+          background={visuals.background}
         />
-        <Browser lib={lib} />
+      )}
+      <TitleBar
+        railOpen={railOpen}
+        libraryOpen={libraryOpen}
+        onToggleRail={() => setRailOpen(!railOpen)}
+        onToggleLibrary={() => setLibraryOpen(!libraryOpen)}
+        onToggleAll={toggleAll}
+      />
+      <div className="relative flex-1 min-h-0 flex gap-2 px-2 pb-2">
+        {railOpen ? (
+          <Rail lib={lib} onOpenSettings={() => setSettingsOpen(true)} />
+        ) : (
+          <EdgeTab side="left" label="Show sidebar" onClick={() => setRailOpen(true)} />
+        )}
+        <Stage
+          onOpenQueue={() => {
+            lib.setView('queue');
+            setLibraryOpen(true);
+          }}
+          hasStoryboard={backdrop && visuals.storyboard !== null}
+          storyboardOn={storyboardOn}
+          onToggleStoryboard={() => setStoryboardOn(!storyboardOn)}
+        />
+        {libraryOpen ? (
+          <Browser lib={lib} />
+        ) : (
+          <EdgeTab side="right" label="Show library" onClick={() => setLibraryOpen(true)} />
+        )}
       </div>
       {settingsOpen && <SettingsDialog onClose={closeSettings} />}
     </div>

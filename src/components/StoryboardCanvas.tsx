@@ -14,7 +14,14 @@ interface Files {
   events: string | null;
 }
 
-export function useStoryboard(song: Song | undefined, osuPath: string | null): Storyboard | null {
+export interface MapVisuals {
+  storyboard: Storyboard | null;
+  background: string | null;
+}
+
+const NO_VISUALS: MapVisuals = { storyboard: null, background: null };
+
+export function useMapVisuals(song: Song | undefined, osuPath: string | null): MapVisuals {
   const [state, setState] = useState<{ id: string; sb: Storyboard | null } | null>(null);
 
   useEffect(() => {
@@ -34,8 +41,11 @@ export function useStoryboard(song: Song | undefined, osuPath: string | null): S
     };
   }, [song, osuPath]);
 
-  if (!song || state?.id !== song.id || !state.sb || state.sb.sprites.length === 0) return null;
-  return state.sb;
+  if (!song || state?.id !== song.id || !state.sb) return NO_VISUALS;
+  return {
+    storyboard: state.sb.sprites.length > 0 ? state.sb : null,
+    background: state.sb.backgroundFile,
+  };
 }
 
 interface StoryboardCanvasProps {

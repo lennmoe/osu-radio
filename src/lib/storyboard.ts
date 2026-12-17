@@ -42,6 +42,7 @@ export interface SbSprite {
 export interface Storyboard {
   sprites: SbSprite[];
   background: string | null;
+  backgroundFile: string | null;
 }
 
 const LAYERS = ['Background', 'Fail', 'Pass', 'Foreground', 'Overlay'];
@@ -266,7 +267,7 @@ export function parseStoryboard(texts: string[]): Storyboard {
   drawn.sort((a, b) => DRAWN_LAYERS.indexOf(a.layer) - DRAWN_LAYERS.indexOf(b.layer));
   const usesBackground =
     background !== null && drawn.some((s) => s.path.toLowerCase() === background?.toLowerCase());
-  return { sprites: drawn, background: usesBackground ? null : background };
+  return { sprites: drawn, background: usesBackground ? null : background, backgroundFile: background };
 }
 
 const { PI, sin, cos, pow, sqrt } = Math;
