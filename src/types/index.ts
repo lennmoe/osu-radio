@@ -70,6 +70,7 @@ export interface Settings {
   accent: string;
   transparency: boolean;
   backdrop: boolean;
+  autoHide: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -79,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: 'auto',
   transparency: true,
   backdrop: true,
+  autoHide: true,
 };
 
 export const ACCENTS: { name: string; value: string }[] = [
