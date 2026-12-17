@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "osu!radio",
   "mainBinaryName": "osu-radio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.l3ne.osuradio",
   "build": {
     "frontendDist": "../out",

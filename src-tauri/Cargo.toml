@@ -1,6 +1,6 @@
 [package]
 name = "osu-radio"
-version = "0.1.0"
+version = "0.2.0"
 description = "Play your osu! beatmap music"
 authors = ["L3ne"]
 edition = "2024"
