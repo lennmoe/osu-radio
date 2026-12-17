@@ -23,9 +23,12 @@ async fn scan_songs(app: AppHandle, osu_path: Option<String>) -> Result<Library,
         .allow_directory(&dir, true)
         .map_err(|e| e.to_string())?;
     let songs_dir = Some(dir.to_string_lossy().into_owned());
+    let started = std::time::Instant::now();
+    eprintln!("[scan] start {}", dir.display());
     let songs = tauri::async_runtime::spawn_blocking(move || scanner::scan(&dir))
         .await
         .map_err(|e| e.to_string())?;
+    eprintln!("[scan] {} songs in {:?}", songs.len(), started.elapsed());
     Ok(Library { songs_dir, songs })
 }
 
